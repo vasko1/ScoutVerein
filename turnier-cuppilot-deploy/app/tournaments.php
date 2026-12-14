@@ -20,12 +20,13 @@ function directoryResults(CupStore $db,?array $user,bool $mine): array {
     }
     $offset=max(0,min(10000000,(int)inputText($_GET['offset']??'0')));
     $order=$mine?'changed DESC':"CASE state WHEN 'live' THEN 0 WHEN 'break' THEN 1 WHEN 'planned' THEN 2 ELSE 3 END, CASE WHEN state='done' THEN starts END DESC, starts ASC";
-    $rows=$db->rows("SELECT id,summary,published,COUNT(*) OVER() AS total FROM cups WHERE $where ORDER BY $order,id LIMIT 24 OFFSET ?",[...$args,$offset]);
+    $total=(int)($db->querySingle("SELECT COUNT(*) FROM cups WHERE $where",$args)??0);
+    $rows=$db->rows("SELECT id,summary,published FROM cups WHERE $where ORDER BY $order,id LIMIT 24 OFFSET ?",[...$args,$offset]);
     $items=[];
     foreach ($rows as $row) {
         $items[]=json_decode($row['summary'],true,16,JSON_THROW_ON_ERROR)+['id'=>$row['id'],'published'=>(bool)$row['published']];
     }
-    return ['items'=>$items,'total'=>$rows[0]['total']??0,'hasEntries'=>!!$items||(!$mine&&!!$db->one('SELECT id FROM cups WHERE published=1 LIMIT 1'))];
+    return ['items'=>$items,'total'=>$total,'hasEntries'=>!!$items||(!$mine&&!!$db->one('SELECT id FROM cups WHERE published=1 LIMIT 1'))];
 }
 function cupDetail(CupStore $db,string $id,?array $user): array {
     $uid=$user['id']??0;
