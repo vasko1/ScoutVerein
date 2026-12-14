@@ -161,7 +161,10 @@ function insight(p){
   const a=estimate(t);
   if(!a||readOnly())return '';
   const best=a.p>50?a.a:a.b,num=Math.max(a.p,100-a.p);
-  return btn('prediction','','<span class="inshead">'+icon('Sparkles',19)+'KI-Prognose'+icon('ChevronRight',17)+'</span><span>'+(num>52?'<b>'+esc(t.teams[best])+'</b> geht mit '+num+' % als Favorit ins Spiel gegen '+esc(t.teams[best===a.a?a.b:a.a])+'.':'Knappes Duell zwischen <b>'+esc(t.teams[a.a])+'</b> und <b>'+esc(t.teams[a.b])+'</b>.')+'</span>','insight')
+  return '<section class="insight">'+
+    btn('prediction','','<span class="inshead">'+icon('Sparkles',19)+'KI-Prognose'+icon('ChevronRight',17)+'</span><span>'+(num>52?'<b>'+esc(t.teams[best])+'</b> geht mit '+num+' % als Favorit ins Spiel gegen '+esc(t.teams[best===a.a?a.b:a.a])+'.':'Knappes Duell zwischen <b>'+esc(t.teams[a.a])+'</b> und <b>'+esc(t.teams[a.b])+'</b>.')+'</span>','insight-main')+
+    '<div class="insight-actions">'+btn('print-sheet','Printer','Plan drucken','btn')+btn('print-qr','Link2','QR-Code drucken','btn')+'</div>'+
+  '</section>'
 }
 function overview(p){
   let left='';
