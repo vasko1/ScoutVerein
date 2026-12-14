@@ -43,7 +43,6 @@ async function request(path,method='GET',data){
   const url=basePath+'?api='+encodeURIComponent(route)+(args?'&'+args:'')+(tunnel?(args?'&':'&')+'_method='+encodeURIComponent(method):'')
   const headers={Accept:'application/json'},upload=data instanceof FormData
   if(method!=='GET')headers['X-CSRF-Token']=csrfToken
-  if(tunnel)headers['X-HTTP-Method-Override']=method
   if(data&&!upload)headers['Content-Type']='application/json'
   let res
   try{

@@ -54,6 +54,7 @@ try {
     if ($method==='POST') {
         $override=strtoupper(inputText($_GET['_method']??$_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']??''));
         if (in_array($override,['PUT','DELETE'],true)) $method=$override;
+        elseif (preg_match('~^cups/[a-f0-9]{32}$~D',$api)) $method='PUT';
     }
     if ($api==='' && !isset($_GET['media']) && ($method==='GET'||$method==='HEAD')) shellPage($root);
 
