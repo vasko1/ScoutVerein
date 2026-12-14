@@ -279,6 +279,7 @@ function portalAction(a,key,node){
   if(['mine','new','ai','import','useDemo','legacy','adopt'].includes(a)&&!user){loginPrompt(a);return true}
   switch(a){
     case 'account':accountPanel();break
+    case 'admin':adminPanel();break
     case 'payments':paymentsPanel();break
     case 'help':help();break
     case 'legacy':selectLegacy();break
