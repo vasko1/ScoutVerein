@@ -7,7 +7,7 @@ function requireAdmin(?array $user): array {
     return $user;
 }
 function settingValue(CupStore $db,string $key,mixed $fallback=null): mixed {
-    $row=$db->one('SELECT value FROM app_settings WHERE key=?',[$key]);
+    $row=$db->one('SELECT `value` FROM app_settings WHERE `key`=?',[$key]);
     if (!$row) return $fallback;
     try { return json_decode($row['value'],true,32,JSON_THROW_ON_ERROR); }
     catch (JsonException) { throw new RuntimeException('Invalid app setting'); }
