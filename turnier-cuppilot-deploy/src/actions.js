@@ -262,14 +262,9 @@ function qrCodeMarkup(url){
 function printQrSheet(){
   const url=new URL(urlFor(t.id),location.origin).href
   const header=brandSource(t.header)
-  const sponsors=(t.sponsors||[]).filter(s=>typeof s?.name==='string'&&s.name.trim()).slice(0,8).map(s=>{
-    const logo=brandSource(s.logo)
-    return '<span class="qr-sponsor">'+(logo?'<img alt="" src="'+esc(logo)+'">':'')+'<b>'+esc(s.name.trim())+'</b></span>'
-  }).join('')
   $('#print').innerHTML='<article class="qr-sheet">'+
-    '<header class="qr-header'+(header?' has-cover':'')+'"'+(header?' style="background-image:url(&quot;'+esc(header)+'&quot;)"':'')+'><h1>'+esc(t.name)+'</h1></header>'+
-    '<section class="qr-code"><div class="qr-image">'+qrCodeMarkup(url)+'</div><p>'+esc(url)+'</p></section>'+
-    '<footer class="qr-sponsors"><h3>Sponsoren</h3>'+(sponsors||'<span class="qr-sponsor"><b>Keine Sponsoren hinterlegt</b></span>')+'</footer>'+
+    '<header class="qr-header'+(header?' has-cover':'')+'"'+(header?' style="background-image:url(&quot;'+esc(header)+'&quot;)"':'')+'><h1>'+esc(t.name)+'</h1><p class="qr-kicker">Live Ergebnisse &amp; Tabelle</p></header>'+
+    '<section class="qr-code"><div class="qr-image">'+qrCodeMarkup(url)+'</div></section>'+
   '</article>'
   close();window.print()
 }
