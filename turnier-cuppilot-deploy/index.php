@@ -51,6 +51,10 @@ try {
     setAppConfig($config);
 
     $method=$_SERVER['REQUEST_METHOD'];
+    if ($method==='POST') {
+        $override=strtoupper(inputText($_GET['_method']??$_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']??''));
+        if (in_array($override,['PUT','DELETE'],true)) $method=$override;
+    }
     if ($api==='' && !isset($_GET['media']) && ($method==='GET'||$method==='HEAD')) shellPage($root);
 
     $db=new CupStore($config);

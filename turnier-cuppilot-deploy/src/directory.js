@@ -38,13 +38,16 @@ function selectLegacy(){
 }
 async function request(path,method='GET',data){
   const [route,args]=path.split('?')
-  const url=basePath+'?api='+encodeURIComponent(route)+(args?'&'+args:'')
+  const tunnel=method==='PUT'||method==='DELETE'
+  const httpMethod=tunnel?'POST':method
+  const url=basePath+'?api='+encodeURIComponent(route)+(args?'&'+args:'')+(tunnel?(args?'&':'&')+'_method='+encodeURIComponent(method):'')
   const headers={Accept:'application/json'},upload=data instanceof FormData
   if(method!=='GET')headers['X-CSRF-Token']=csrfToken
+  if(tunnel)headers['X-HTTP-Method-Override']=method
   if(data&&!upload)headers['Content-Type']='application/json'
   let res
   try{
-    res=await fetch(url,{method,headers,credentials:'same-origin',cache:'no-store',body:upload?data:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(upload?45000:18000)})
+    res=await fetch(url,{method:httpMethod,headers,credentials:'same-origin',cache:'no-store',body:upload?data:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(upload?45000:18000)})
   }catch{throw Error('Keine Verbindung. Prüfe dein Netzwerk und versuche es erneut.')}
   const obj=await res.json().catch(()=>({error:'Bitte lade die Seite neu und melde dich erneut an.'}))
   if(!res.ok||obj.error)throw Object.assign(Error(obj.error||'Fehler beim Laden.'),{status:res.status})
