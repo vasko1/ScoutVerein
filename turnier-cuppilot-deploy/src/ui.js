@@ -72,6 +72,63 @@ function standings(g,full=false){
   const result=rows.map((r,j)=>'<tr><td class="'+(qual&&j<qualifiersPerGroup(t)?'qual':'')+'">'+(j+1)+'</td><td><span class="side">'+badge(r.i,28)+'<span>'+esc(t.teams[r.i])+'</span></span></td><td>'+r.games+'</td>'+(full?'<td class="extra">'+r.w+'</td><td class="extra">'+r.d+'</td><td class="extra">'+r.l+'</td>':'')+'<td>'+r.for+':'+r.against+'</td><td class="'+(r.diff>0?'pos':'')+'">'+(r.diff>0?'+':'')+r.diff+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('');
   return '<div class="box standings"><table><thead><tr><th>#</th><th>Team</th><th>Sp.</th>'+(full?'<th class="extra">S</th><th class="extra">U</th><th class="extra">N</th>':'')+'<th>Tore</th><th>+/-</th><th>Pkt.</th></tr></thead><tbody>'+result+'</tbody></table>'+(qual?'<div class="legend"><i></i>Qualifikation für die Finalrunde</div>':'')+'</div>'
 }
+function endRanking(){
+  const p=progress(t)
+  if(p.done!==p.all)return []
+  if(t.mode==='league')return table(t,'Liga').map((r,i)=>({place:i+1,team:r.i,note:'Liga'}))
+  if(t.mode==='group'){
+    const all=groupKeys(t).flatMap(g=>table(t,g).map(r=>({...r,g})))
+      .sort((a,b)=>b.pts-a.pts||b.diff-a.diff||b.for-a.for||a.i-b.i)
+    return all.map((r,i)=>({place:i+1,team:r.i,note:groupLabel(r.g)}))
+  }
+  if(t.mode==='split'){
+    const top=table(t,'C').map((r,i)=>({place:i+1,team:r.i,note:'Gewinnergruppe C'}))
+    const low=table(t,'D').map((r,i)=>({place:top.length+i+1,team:r.i,note:'Verlierergruppe D'}))
+    return [...top,...low]
+  }
+  const used=new Set(),out=[]
+  const final=t.games.find(m=>m.round===2)
+  if(final&&final.status===2){
+    const [a,b]=sides(t,final)
+    if(a!=null&&b!=null){
+      const winner=final.score[0]>final.score[1]?a:b
+      const loser=winner===a?b:a
+      out.push({place:1,team:winner,note:'Finale'})
+      out.push({place:2,team:loser,note:'Finale'})
+      used.add(winner);used.add(loser)
+    }
+  }
+  const bronze=t.games.find(m=>m.round===3&&m.status===2)
+  if(bronze){
+    const [a,b]=sides(t,bronze)
+    if(a!=null&&b!=null){
+      const winner=bronze.score[0]>bronze.score[1]?a:b
+      const loser=winner===a?b:a
+      out.push({place:3,team:winner,note:'Spiel um Platz 3'})
+      out.push({place:4,team:loser,note:'Spiel um Platz 3'})
+      used.add(winner);used.add(loser)
+    }
+  }
+  const stats=t.teams.map((_,i)=>({i,for:0,against:0,diff:0,w:0,d:0,l:0,elim:999}))
+  for(const m of t.games){
+    if(m.status!==2)continue
+    const [a,b]=sides(t,m)
+    if(a==null||b==null)continue
+    const sa=m.score[0],sb=m.score[1]
+    stats[a].for+=sa;stats[a].against+=sb;stats[a].diff+=sa-sb
+    stats[b].for+=sb;stats[b].against+=sa;stats[b].diff+=sb-sa
+    if(sa>sb){stats[a].w++;stats[b].l++} else if(sa<sb){stats[b].w++;stats[a].l++} else {stats[a].d++;stats[b].d++}
+    if(m.round){
+      const loser=sa>sb?b:sa<sb?a:null
+      if(loser!=null)stats[loser].elim=Math.min(stats[loser].elim,m.round)
+    }
+  }
+  const rest=stats.filter(r=>!used.has(r.i)).sort((a,b)=>
+    a.elim-b.elim||b.w-a.w||b.diff-a.diff||b.for-a.for||a.i-b.i)
+  let place=out.length?Math.max(...out.map(x=>x.place))+1:1
+  for(const r of rest)out.push({place:place++,team:r.i,note:r.elim===999?'Vorrunde':'K.-o.-Runde'})
+  return out
+}
 function pick(name,sel,entries,aria){
   return '<select aria-label="'+esc(aria)+'" class="pick" data-filter="'+name+'">'+entries.map(([v,k])=>opt(v,k,sel)).join('')+'</select>'
 }
@@ -108,6 +165,7 @@ function plan(){
   return heading('','Spielplan',ib('print','Printer','Spielplan drucken','plain round'))+'<div class="filters">'+controls+'</div>'+bulk+matches(selected)
 }
 function tables(){
+  const ranking=endRanking()
   const keys=groupKeys(t).filter(g=>t.mode!=='split'||participants(t,g).length);
   const merged=keys.flatMap(g=>table(t,g).map(r=>({...r,g})))
     .sort((a,b)=>b.pts-a.pts||b.diff-a.diff||b.for-a.for||a.against-b.against||a.i-b.i)
@@ -115,7 +173,11 @@ function tables(){
     '<div class="box standings"><table><thead><tr><th>#</th><th>Team</th><th>Grp.</th><th>Sp.</th><th class="extra">S</th><th class="extra">U</th><th class="extra">N</th><th>Tore</th><th>+/-</th><th>Pkt.</th></tr></thead><tbody>'+
     merged.map((r,j)=>'<tr><td>'+(j+1)+'</td><td><span class="side">'+badge(r.i,28)+'<span>'+esc(t.teams[r.i])+'</span></span></td><td>'+esc(groupLabel(r.g))+'</td><td>'+r.games+'</td><td class="extra">'+r.w+'</td><td class="extra">'+r.d+'</td><td class="extra">'+r.l+'</td><td>'+r.for+':'+r.against+'</td><td class="'+(r.diff>0?'pos':'')+'">'+(r.diff>0?'+':'')+r.diff+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+
     '</tbody></table></div></section>':''
-  return '<div class="fulltable">'+overall+keys.map(g=>heading('',g==='Liga'?'Tabelle':groupLabel(g))+standings(g,true)).join('')+info('Info','Live-Spielstände zählen mit. Sieg 3 Punkte, Remis 1 Punkt. Bei Gleichstand entscheiden Tordifferenz, erzielte Tore und dann die Reihenfolge der Teams.')+'</div>'
+  const finalTable=ranking.length?'<section>'+heading('','Endplatzierungen')+
+    '<div class="box standings"><table><thead><tr><th>Platz</th><th>Team</th><th>Hinweis</th></tr></thead><tbody>'+
+    ranking.map(r=>'<tr><td><strong>'+r.place+'</strong></td><td><span class="side">'+badge(r.team,28)+'<span>'+esc(t.teams[r.team])+'</span></span></td><td>'+esc(r.note)+'</td></tr>').join('')+
+    '</tbody></table></div></section>':''
+  return '<div class="fulltable">'+finalTable+overall+keys.map(g=>heading('',g==='Liga'?'Tabelle':groupLabel(g))+standings(g,true)).join('')+info('Info','Live-Spielstände zählen mit. Sieg 3 Punkte, Remis 1 Punkt. Bei Gleichstand entscheiden Tordifferenz, erzielte Tore und dann die Reihenfolge der Teams.')+'</div>'
 }
 function knockout(){
   const finals=t.games.filter(m=>m.round);
