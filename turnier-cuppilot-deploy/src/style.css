@@ -106,7 +106,7 @@ td.qual{box-shadow:inset 3px 0 var(--purple);color:var(--purple)}
 .insight-actions .btn:hover{background:#f4f0ff}
 .inshead{font-size:1rem;color:#5933d3;font-weight:665;justify-content:flex-start;gap:9px}.inshead .icon:last-child{margin-left:auto}
 .matchrow{display:flex;align-items:center;gap:16px;justify-content:space-between;width:100%;padding:15px 20px;min-height:74px;font-size:.94rem;font-weight:500}
-.bulkrow{display:flex;align-items:stretch}.bulkrow+.bulkrow{border-top:1px solid #eceef4}.bulkcheck{display:flex;align-items:center;padding-left:15px}.bulkcheck span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bulkcheck input{width:18px;height:18px;accent-color:#6341da}.bulkrow>.matchrow{flex:1;min-width:0}
+.bulkrow{display:flex;align-items:stretch}.bulkrow+.bulkrow{border-top:1px solid #eceef4}.bulkcheck{display:flex;align-items:center;justify-content:center;min-width:44px;padding:0 10px}.bulkcheck span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bulkcheck input{width:18px;height:18px;accent-color:#6341da}.bulkrow>.matchrow{flex:1;min-width:0}
 .bulkbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;background:#f5f2ff;border:1px solid #ded5ff;border-radius:12px;font-size:.9rem}.bulkbar .fill{flex:1}
 .matchrow+.matchrow{border-top:1px solid #eceef4}
 button.matchrow:hover{background:#faf9ff}

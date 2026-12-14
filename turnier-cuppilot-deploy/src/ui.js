@@ -168,7 +168,8 @@ function insight(p){
 }
 function overview(p){
   let left='';
-  const link=btn('tab:games','','Zum Spielplan','link');
+  const canStartAll=!readOnly()&&p.next.some(m=>m.status===0&&sides(t,m).every(i=>i!==null));
+  const link=btn('tab:games','','Zum Spielplan','link')+(canStartAll?btn('start-next','Play','Alle Spiele starten','btn primary'):'');
   if(p.winner!=null)left+='<div class="champion box">'+icon('Trophy',32)+'<small>Turniersieger</small>'+badge(p.winner,76)+'<h2>'+esc(t.teams[p.winner])+'</h2></div>';
   if(p.active.length)left+=heading('Radio',frozen?'Zwischenstände':'Live-Spiele','<span class="count">'+p.active.length+'</span>','broadcast')+'<div class="games-grid">'+p.active.map(gameCard).join('')+'</div>';
   if(p.next.length)left+=heading('','Nächste Spiele',link)+matches(p.next.slice(0,p.active.length?4:6));
@@ -178,8 +179,8 @@ function overview(p){
 function plan(){
   const selected=t.games.filter(m=>(!filters.stage||m.g===filters.stage)&&(!filters.status||m.status===+filters.status)&&(!filters.field||m.field===+filters.field)&&(!filters.team||sides(t,m).includes(+filters.team)));
   const controls=pick('stage',filters.stage,[['','Alle Runden'],...Array.from(new Set(t.games.map(m=>m.g))).map(g=>[g,groupLabel(g)])],'Runde')+pick('status',filters.status,[['','Alle Spiele'],['1','Live'],['0','Geplant'],['2','Beendet']],'Spielstatus')+pick('field',filters.field,[['','Alle Plätze'],...idx(t.fields).map(i=>[i+1,'Platz '+(i+1)])],'Platz')+pick('team',filters.team,[['','Alle Teams'],...t.teams.map((n,i)=>[i,n])],'Team')+(Object.values(filters).some(Boolean)?btn('clear','X','Zurücksetzen','link'):'');
-  const eligible=selected.filter(m=>m.status===0&&sides(t,m).every(i=>i!==null));
-  const bulk=!readOnly()&&eligible.length?'<div class="bulkbar"><span>'+selectedGames.size+' ausgewählt</span><span class="fill"></span>'+btn('bulk-clear','','Auswahl löschen','link')+btn('bulk-start','Play',selectedGames.size+' Spiele starten','btn primary')+'</div>':'';
+  const selectedCount=[...selectedGames].filter(id=>selected.some(m=>m.id===id)).length;
+  const bulk=!readOnly()&&selectedCount?'<div class="bulkbar"><span>'+selectedCount+' ausgewählt</span><span class="fill"></span>'+btn('bulk-start','Play','Alle Spiele starten','btn primary')+btn('bulk-clear','','Auswahl löschen','link')+'</div>':'';
   return heading('','Spielplan',ib('print','Printer','Spielplan drucken','plain round'))+'<div class="filters">'+controls+'</div>'+bulk+matches(selected)
 }
 function tables(){

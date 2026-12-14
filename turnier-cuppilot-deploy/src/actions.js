@@ -205,9 +205,8 @@ function changeGame(action){
   if(changed.length||reset)return ask(reset?'Spiel zurücksetzen?':'Ergebnis ändern?',(reset?'Der Spielstand und die Uhr werden zurückgesetzt. ':'')+(changed.length?'Dadurch ändern sich die Teams in '+changed.length+' Folgespiel(en). Deren Ergebnisse werden ebenfalls zurückgesetzt.':''),reset?'Zurücksetzen':'Änderung übernehmen',fn,'match:'+m.id);
   fn()
 }
-function startSelectedGames(){
-  const ids=[...selectedGames].filter(id=>t.games[id]?.status===0)
-  if(!ids.length)return error('Wähle mindestens ein geplantes Spiel aus.')
+function startGameIds(ids,emptyMessage){
+  if(!ids.length)return error(emptyMessage)
   const v=structuredClone(t),fields=new Set(),teams=new Set(),now=Date.now()
   for(const m of v.games)if(m.status===1){fields.add(m.field);sides(v,m).forEach(i=>teams.add(i))}
   for(const id of ids){
@@ -219,6 +218,16 @@ function startSelectedGames(){
   ids.forEach(id=>Object.assign(v.games[id],{status:1,start:now,score:[0,0],elapsed:0}))
   selectedGames.clear()
   updateItem(v,ids.length===1?'Spiel gestartet':ids.length+' Spiele gleichzeitig gestartet')
+}
+function startSelectedGames(){
+  const ids=[...selectedGames].filter(id=>t.games[id]?.status===0)
+  startGameIds(ids,'Wähle mindestens ein geplantes Spiel aus.')
+}
+function startNextWave(){
+  const candidates=t.games.filter(m=>m.status===0&&sides(t,m).every(i=>i!==null))
+  if(!candidates.length)return error('Keine startbaren Spiele gefunden.')
+  const nextSlot=Math.min(...candidates.map(m=>m.slot))
+  startGameIds(candidates.filter(m=>m.slot===nextSlot).map(m=>m.id),'Keine startbaren Spiele gefunden.')
 }
 function download(data,type,ext){
   const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
@@ -318,6 +327,7 @@ function bindActions(e){
     case 'clear':filters={};render();break;
     case 'bulk-clear':selectedGames.clear();render();break;
     case 'bulk-start':startSelectedGames();break;
+    case 'start-next':startNextWave();break;
     case 'settings':settings();break;
     case 'admin':adminPanel();break;
     case 'payments':paymentsPanel();break;
