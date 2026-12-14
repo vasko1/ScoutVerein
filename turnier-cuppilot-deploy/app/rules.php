@@ -53,7 +53,7 @@ final class CupPilotRules
         $mode = $v['mode'] ?? null;
         $sport = $v['sport'] ?? null;
         $bronze = $v['bronze'] ?? null;
-        if (!in_array($mode, ['groups', 'ko', 'league'], true) || !in_array($sport, self::SPORTS, true) || !is_bool($bronze)) {
+        if (!in_array($mode, ['groups', 'group', 'league', 'ko', 'split'], true) || !in_array($sport, self::SPORTS, true) || !is_bool($bronze)) {
             throw new InvalidArgumentException('Ungültige Sportart oder Turnierform.');
         }
         $name = self::text($v['name'] ?? null, 65, 'Turniername', true);
@@ -76,7 +76,9 @@ final class CupPilotRules
         $duration = self::integer($v['duration'] ?? null, 1, 180, 'Spielzeit');
         $pause = self::integer($v['pause'] ?? null, 0, 120, 'Pause');
         $groups = self::integer($v['groups'] ?? null, 2, 8, 'Anzahl der Gruppen');
-        if (!in_array($groups, [2, 4, 8], true) || ($mode === 'groups' && 2 * $groups > $count)) {
+        if (!in_array($groups, [2, 4, 8], true)
+            || (in_array($mode, ['groups', 'group'], true) && 2 * $groups > $count)
+            || ($mode === 'split' && ($groups !== 2 || $count % 4 !== 0))) {
             throw new InvalidArgumentException('Ungültige Gruppenanzahl. Jede Gruppe braucht mindestens zwei Teams.');
         }
         $cup = compact('name', 'place', 'city', 'zip', 'published', 'date', 'time', 'sport', 'mode', 'count', 'fields', 'duration', 'pause', 'groups');
@@ -110,7 +112,7 @@ final class CupPilotRules
     private static function robin(array $teams): array
     {
         if (count($teams) % 2 !== 0) {
-            $teams[] = -1;
+            $teams[] = null;
         }
         $n = count($teams);
         $rounds = [];
@@ -119,7 +121,7 @@ final class CupPilotRules
             for ($i = 0; $i < $n / 2; ++$i) {
                 $a = $teams[$i];
                 $b = $teams[$n - 1 - $i];
-                if ($a >= 0 && $b >= 0) {
+                if ($a !== null && $b !== null) {
                     $pairs[] = [$a, $b];
                 }
             }
@@ -171,7 +173,7 @@ final class CupPilotRules
         };
         $pools = [];
         if ($cup['mode'] !== 'ko') {
-            $num = $cup['mode'] === 'groups' ? $cup['groups'] : 1;
+            $num = in_array($cup['mode'], ['groups', 'group'], true) ? $cup['groups'] : ($cup['mode'] === 'split' ? 2 : 1);
             $offset = 0;
             for ($i = 0; $i < $num; ++$i) {
                 $len = intdiv($n, $num) + (int)($i < $n % $num);
@@ -192,7 +194,32 @@ final class CupPilotRules
                 $append($rows);
             }
         }
-        if ($cup['mode'] === 'league') {
+        if (in_array($cup['mode'], ['league', 'group'], true)) {
+            return $games;
+        }
+        if ($cup['mode'] === 'split') {
+            $half = intdiv($n, 4);
+            $second = [];
+            foreach ([0 => 'C', 1 => 'D'] as $part => $key) {
+                $refs = [];
+                for ($rank = $part * $half + 1; $rank <= ($part + 1) * $half; ++$rank) {
+                    $refs[] = 'A' . $rank;
+                    $refs[] = 'B' . $rank;
+                }
+                $second[$key] = self::robin($refs);
+            }
+            $rounds = max(array_map('count', $second));
+            for ($r = 0; $r < $rounds; ++$r) {
+                $rows = [];
+                for ($j = 0; $j < $n / 2; ++$j) {
+                    foreach ($second as $key => $pool) {
+                        if (isset($pool[$r][$j])) {
+                            $rows[] = [...$pool[$r][$j], $key];
+                        }
+                    }
+                }
+                $append($rows);
+            }
             return $games;
         }
         $seeds = self::seeds($cup, array_keys($pools));
@@ -282,7 +309,7 @@ final class CupPilotRules
             if ($match['round'] && $status === 2 && $x === $y) {
                 throw new InvalidArgumentException('Ein K.-o.-Spiel braucht einen Sieger.');
             }
-            if ($match['round'] && $results === null) {
+            if (($match['round'] || !is_int($match['a']) || !is_int($match['b'])) && $results === null) {
                 $results = self::standings($games);
             }
             $a = is_int($match['a']) ? $match['a'] : ($results[$match['a']] ?? null);

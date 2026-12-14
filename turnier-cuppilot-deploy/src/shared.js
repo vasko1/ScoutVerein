@@ -22,7 +22,8 @@ function normalizeCup(v,importing=false) {
   const published=!importing&&v.published===true, city=v.city??'',zip=v.zip??''
   if(!str(city,70,published)||!str(zip,5)||((zip||published)&&!/^\d{4,5}$/.test(zip)))throw Error('Ort und PLZ')
   if(!valid(v.count,2,32)||!valid(v.fields,1,16)||!valid(v.duration,1,180)||!valid(v.pause,0,120)||
-     ![2,4,8].includes(v.groups)||v.mode==='groups'&&!validGroups(v.count).includes(v.groups))throw Error('Format')
+     ![2,4,8].includes(v.groups)||['groups','group'].includes(v.mode)&&!validGroups(v.count).includes(v.groups)||
+     v.mode==='split'&&(v.groups!==2||v.count%4!==0))throw Error('Format')
   if(v.mode==='groups'&&(v.knockoutSize===null||!allowedKnockouts(v.count,v.groups).includes(knockoutSize(v))))throw Error('Finalrunde')
   if(!Array.isArray(v.teams)||v.teams.length!==v.count||v.teams.some(s=>!str(s,38,true))||
      new Set(v.teams.map(x=>x.trim().toLowerCase())).size!==v.count||

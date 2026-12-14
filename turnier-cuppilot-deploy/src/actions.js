@@ -18,7 +18,7 @@ function settings(){
     menu('export','Download','Sicherung herunterladen','Spielstände, Sponsoren und Bilder als JSON')+
     (p.done||p.active.length?menu('reset','RotateCcw','Ergebnisse zurücksetzen'):'')+menu('remove','Trash2','Turnier löschen'))
 }
-const examples=['8 Teams in 2 Gruppen, danach direkt ins Finale. 2 Plätze, ab 10 Uhr, 12 Minuten pro Spiel und 3 Minuten Pause.','16 Teams in 4 Gruppen, danach Viertelfinale, Halbfinale und Finale. Mit Spiel um Platz 3.','6 Teams, jeder gegen jeden auf einem Platz. Start um 9:30 Uhr, 10 Minuten je Spiel.','16 Teams im K.-o.-System, 4 Felder, ab 11 Uhr'];
+const examples=['8 Teams in 2 Gruppen, danach direkt ins Finale. 2 Plätze, ab 10 Uhr, 12 Minuten pro Spiel und 3 Minuten Pause.','16 Teams in 4 Gruppen, danach Viertelfinale, Halbfinale und Finale. Mit Spiel um Platz 3.','6 Teams, jeder gegen jeden auf einem Platz. Start um 9:30 Uhr, 10 Minuten je Spiel.','8 Teams in zwei Gruppen, danach Gewinner- und Verlierergruppe. 2 Plätze ab 11 Uhr.','12 Teams in 4 Gruppen ohne Finalrunde.'];
 const roundLabels={2:'Direkt ins Finale',4:'Halbfinale',8:'Viertelfinale',16:'Achtelfinale'};
 function roundRequest(text){
   const words=text.toLowerCase().replace(/\s+/g,' ');
@@ -57,9 +57,10 @@ function generate(){
 
   if(d.count>32||a.groups!=null&&![2,4,8].includes(a.groups))return error('Für die Finalrunde sind 2, 4 oder 8 Gruppen möglich. Insgesamt können bis zu 32 Teams mitspielen.');
   if(!a.mode)d.mode=a.groups?'groups':d.count<=5?'league':'groups';
+  if(d.mode==='split'){d.groups=2;if(!a.count)d.count=8}
   if(d.mode==='groups'&&!a.count)d.count=Math.max(8,4*(a.groups||2),round.requested||0);
   if(!a.fields)d.fields=d.count<=5?1:2;
-  if(!a.groups)d.groups=Math.min(defaultGroups(d.count),round.requested||8);
+  if(!a.groups&&d.mode!=='split')d.groups=Math.min(defaultGroups(d.count),round.requested||8);
   if(d.mode==='groups'){
     if(!validGroups(d.count).includes(d.groups))return error('Jede Gruppe braucht mindestens zwei Teams. Bitte passe die Anzahl der Teams oder Gruppen an.');
     d.knockoutSize=round.requested??(round.groupWinners?d.groups:d.groups*2);
@@ -70,7 +71,7 @@ function generate(){
     if(d.knockoutSize===2)d.bronze=false;
   }
   if(round.bronze!==undefined)d.bronze=round.bronze;
-  if(d.mode==='league'||d.count<4)d.bronze=false;
+  if(!['groups','ko'].includes(d.mode)||d.count<4)d.bronze=false;
   if(!a.name)d.name=(a.sport&&a.sport!=='Sonstiges'?a.sport+'turnier':'Mein Turnier');
   draft=d;draft.origin='ai';draft.inferred=Object.keys(a);
   setupForm()
@@ -94,7 +95,8 @@ function setupForm(){
 }
 function readForm(){
   const form=$('#setup'),data=new FormData(form);
-  return {...draft,name:data.get('name').trim(),date:data.get('date'),time:data.get('time'),place:data.get('place').trim(),city:data.get('city').trim(),zip:data.get('zip').trim(),published:data.has('published'),sport:data.get('sport'),mode:data.get('mode'),count:+data.get('count'),duration:+data.get('duration'),pause:+data.get('pause'),fields:+data.get('fields'),groups:+(data.get('groups')||draft.groups),knockoutSize:data.has('knockoutSize')?+data.get('knockoutSize'):undefined,bronze:data.has('bronze')}
+  const mode=data.get('mode');
+  return {...draft,name:data.get('name').trim(),date:data.get('date'),time:data.get('time'),place:data.get('place').trim(),city:data.get('city').trim(),zip:data.get('zip').trim(),published:data.has('published'),sport:data.get('sport'),mode,count:+data.get('count'),duration:+data.get('duration'),pause:+data.get('pause'),fields:+data.get('fields'),groups:mode==='split'?2:+(data.get('groups')||draft.groups),knockoutSize:data.has('knockoutSize')?+data.get('knockoutSize'):undefined,bronze:data.has('bronze')}
 }
 function previewForm(ev){
   const c=$('#setup').elements, n=+c.count.value;
@@ -102,26 +104,31 @@ function previewForm(ev){
   c.city.required=c.zip.required=visible
   $('#visibilityNote').textContent=visible?'Ort und PLZ sind erforderlich. Teams, Spielplan und Ergebnisse sind für alle sichtbar.':'Privat in deinem Konto. Ort und PLZ sind optional.'
   c.mode.querySelector('[value=groups]').disabled=n<4;
+  c.mode.querySelector('[value=group]').disabled=n<4;
+  c.mode.querySelector('[value=split]').disabled=n<4||n%4!==0;
   if(n>=2&&n<4&&c.mode.value==='groups')c.mode.value='league';
+  if(n>=2&&n<4&&c.mode.value==='group')c.mode.value='league';
+  if(c.mode.value==='split'&&(n<4||n%4!==0))c.mode.value='league';
   const g=$('#groups'),rounds=$('#knockouts'),note=$('#qualifierNote');
-  const showGroups=c.mode.value==='groups'&&Number.isInteger(n)&&n>=4&&n<=32;
+  const showGroups=['groups','group'].includes(c.mode.value)&&Number.isInteger(n)&&n>=4&&n<=32;
+  const showFinal=c.mode.value==='groups'&&showGroups,showSplit=c.mode.value==='split';
   const previousGroup=+(c.groups?.value||draft.groups);
   const previousSize=+(c.knockoutSize?.value||draft.knockoutSize||previousGroup*2);
-  g.hidden=rounds.hidden=note.hidden=!showGroups;
+  g.hidden=!showGroups;rounds.hidden=!showFinal;note.hidden=!showGroups&&!showSplit;
   if(!c.groups||ev?.target===c.count||ev?.target===c.mode){
     const valid=validGroups(n);
     g.innerHTML=showGroups?'<label>Gruppen<select name="groups">'+valid.map(k=>opt(k,k+' Gruppen',valid.includes(previousGroup)?previousGroup:defaultGroups(n))).join('')+'</select></label>':''
   }
-  if(!showGroups)rounds.innerHTML='';
+  if(!showFinal)rounds.innerHTML='';
   else if(!c.knockoutSize||[c.groups,c.count,c.mode].includes(ev?.target)){
     const groups=+c.groups.value,sizes=allowedKnockouts(n,groups);
     const selected=ev?.target===c.groups||groups!==previousGroup||!sizes.includes(previousSize)?groups*2:previousSize;
     rounds.innerHTML='<label>Start der Finalrunde<select name="knockoutSize" aria-describedby="qualifierNote">'+sizes.map(size=>opt(size,roundLabels[size],selected)).join('')+'</select></label>'
   }
   if(showGroups&&ev?.target===c.knockoutSize&&+c.knockoutSize.value===2)c.bronze.checked=false;
-  $('#bronze').hidden=c.mode.value==='league'||n<4;
+  $('#bronze').hidden=!['groups','ko'].includes(c.mode.value)||n<4;
   const d=readForm();
-  note.textContent=showGroups?qualificationHint(d):'';
+  note.textContent=showFinal?qualificationHint(d):showGroups?'Jede Gruppe spielt jede gegen jede. Das Turnier endet mit den Gruppentabellen, ohne K.-o.-Runde.':showSplit?'Die obere Hälfte der Gruppen A und B bildet die Gewinnergruppe C, die untere Hälfte die Verlierergruppe D. Beide Gruppen spielen anschließend jeder gegen jeden.':'';
   if(!Number.isInteger(n)||n<2||n>32||!d.time||d.fields<1||d.fields>16||d.duration<1||d.pause<0){$('#estimate').innerHTML='';return}
   const games=draw({...d,teams:idx(n)});
   $('#estimate').innerHTML=icon('CalendarClock',19)+'<b>'+games.length+(games.length===1?' Spiel':' Spiele')+'</b> · Ende ca. '+when(d,games.at(-1).slot,true)+' Uhr'
@@ -131,9 +138,10 @@ function toTeams(){
   const d=readForm();
   if(d.published&&!d.city)return error('Gib für die Startseite einen Ort ein.')
   if(!d.name)return error('Gib einen Turniernamen ein.');
-  if(d.mode==='groups'&&!validGroups(d.count).includes(d.groups))return error('Bitte wähle eine passende Gruppenzahl.');
+  if(['groups','group'].includes(d.mode)&&!validGroups(d.count).includes(d.groups))return error('Bitte wähle eine passende Gruppenzahl.');
   if(d.mode==='groups'&&!allowedKnockouts(d.count,d.groups).includes(d.knockoutSize))return error('Bitte wähle eine passende Finalrunde.');
-  if(d.mode==='league'||d.count<4)d.bronze=false;
+  if(d.mode==='split'&&(d.groups!==2||d.count%4!==0))return error('Für Gewinner-/Verlierergruppen brauchst du eine durch vier teilbare Teamzahl (4, 8, 12, …, 32).');
+  if(!['groups','ko'].includes(d.mode)||d.count<4)d.bronze=false;
   d.teams=idx(d.count).map(i=>d.teams[i]||'Team '+(i+1));d.badges=d.teams.map((n,i)=>d.badges[i]??-1);
   draft=d;teamForm()
 }
@@ -141,7 +149,7 @@ function teamForm(){
   const d=draft,just=d.origin==='rename';
   const inputs=d.teams.map((name,i)=>{
     const g=groupKeys(d).find(k=>participants(d,k).includes(i));
-    return (g&&participants(d,g)[0]===i&&d.mode==='groups'?'<h4>'+groupLabel(g)+'</h4>':'')+
+    return (g&&participants(d,g)[0]===i&&['groups','group','split'].includes(d.mode)?'<h4>'+groupLabel(g)+'</h4>':'')+
       '<div class="teamedit"><span class="index">'+(i+1)+'</span>'+btn('badge:'+i,'',d.badges[i]===-1?icon('Shield',23):crest(d.badges[i]),'badgebtn','title="Wappen ändern" aria-label="Wappen von Team '+(i+1)+' ändern"')+
       '<input aria-label="Name Team '+(i+1)+'" maxlength="38" type="text" value="'+esc(name)+'" data-team="'+i+'" placeholder="Team '+(i+1)+'"></div>'
   }).join('');
@@ -160,7 +168,7 @@ function finish(){
   const schedule=draw(v);
   if(origin==='edit'){
     const structural=v.count!==t.count||v.mode!==t.mode||v.bronze!==t.bronze||
-      v.mode==='groups'&&(v.groups!==t.groups||knockoutSize(v)!==knockoutSize(t));
+      ['groups','group'].includes(v.mode)&&(v.groups!==t.groups||v.mode==='groups'&&knockoutSize(v)!==knockoutSize(t));
     if(structural){
       v.games=schedule;
       if(t.games.some(m=>m.status))return ask('Spielplan neu erstellen?','Das neue Format setzt die bisherigen Ergebnisse zurück. Du kannst vorher unter den Einstellungen eine Sicherung herunterladen.','Neu erstellen',()=>{tab='overview';updateItem(v,'Spielplan neu erstellt')},'teamform')

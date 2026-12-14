@@ -1,4 +1,4 @@
-const modes={groups:'Gruppen + K.-o.',league:'Jeder gegen jeden',ko:'K.-o.-System'};
+const modes={groups:'Gruppen + Finale',group:'Gruppen ohne Finale',league:'Jeder gegen jeden (Liga)',ko:'Finalrunde (K.-o.)',split:'Gewinner-/Verlierergruppe'};
 const sports=['Fußball','Futsal','Handball','Basketball','Volleyball','Sonstiges'];
 const idx=n=>Array.from({length:n},(_,i)=>i), clamp=(n,l,h)=>Math.max(l,Math.min(n,h));
 const pad=n=>String(n).padStart(2,'0'),letter=i=>String.fromCharCode(65+i);
@@ -8,8 +8,9 @@ const when=(t,slot,end=false)=>{
   const [h,m]=t.time.split(':').map(Number),mins=h*60+m+slot*(t.duration+t.pause)+(end?t.duration:0)
   return pad(Math.floor(mins/60)%24)+':'+pad(mins%60)+(mins>=1440?' (+'+Math.floor(mins/1440)+')':'')
 }
-const groupKeys=t=>t.mode==='ko'?[]:t.mode==='groups'?idx(t.groups).map(letter):['Liga'];
-const groupLabel=g=>g.length===1?'Gruppe '+g:g;
+const groupKeys=t=>t.mode==='ko'?[]:t.mode==='split'?['A','B','C','D']:['groups','group'].includes(t.mode)?idx(t.groups).map(letter):['Liga'];
+const groupLabel=g=>(typeof t!=='undefined'&&t?.mode==='split'&&g==='C')?'Gewinnergruppe C':
+  (typeof t!=='undefined'&&t?.mode==='split'&&g==='D')?'Verlierergruppe D':g.length===1?'Gruppe '+g:g;
 const validGroups=n=>[2,4,8].filter(g=>2*g<=n);
 const defaultGroups=n=>n>=24?8:n>=12?4:2;
 function allowedKnockouts(count,groups){
@@ -21,6 +22,17 @@ function knockoutSize(t){
   return t.knockoutSize??t.groups*2
 }
 const qualifiersPerGroup=t=>t.mode==='groups'?knockoutSize(t)/t.groups:0;
+function groupRefs(t,g){
+  if(t.mode!=='split'||!['A','B','C','D'].includes(g))return [];
+  if(g==='A'||g==='B'){
+    const n=t.teams.length,per=n/2,start=g==='A'?0:per;
+    return idx(per).map(i=>start+i)
+  }
+  const half=t.teams.length/4,refs=[];
+  for(let rank=g==='C'?1:half+1;rank<=(g==='C'?half:2*half);rank++)
+    for(const key of ['A','B'])refs.push(key+rank);
+  return refs
+}
 function groupSeeds(t,keys){
   const top=qualifiersPerGroup(t),seeds=[];
   if(top===1)return keys.map(k=>k+'1');
@@ -35,6 +47,7 @@ function groupSeeds(t,keys){
   return seeds
 }
 function participants(t,g) {
+  if(t.mode==='split')return groupRefs(t,g).map(ref=>resolve(t,ref)).filter(i=>i!==null);
   const keys=groupKeys(t),i=keys.indexOf(g),n=t.teams.length;
   const per=Math.floor(n/keys.length), more=n%keys.length;
   return i<0?[]:idx(per+(i<more?1:0)).map(k=>k+i*per+Math.min(i,more))
@@ -60,14 +73,23 @@ function draw(t){
     slot+=Math.ceil(j/t.fields);
   }
   if(keys.length){
-    const groups=keys.map(g=>robin(participants(t,g)))
+    const firstKeys=t.mode==='split'?['A','B']:keys;
+    const groups=firstKeys.map(g=>robin(groupRefs(t,g).length?groupRefs(t,g):participants(t,g)))
     for(let r=0;r<Math.max(...groups.map(a=>a.length));r++){
       const rows=[];
-      for(let j=0;j<Math.ceil(n/2);j++) groups.forEach((a,i)=>{if(a[r]?.[j])rows.push([...a[r][j],keys[i]])})
+      for(let j=0;j<Math.ceil(n/2);j++) groups.forEach((a,i)=>{if(a[r]?.[j])rows.push([...a[r][j],firstKeys[i]])})
       schedule(rows)
     }
+    if(t.mode==='split'){
+      const pools=['C','D'].map(g=>robin(groupRefs(t,g)));
+      for(let r=0;r<Math.max(...pools.map(a=>a.length));r++){
+        const rows=[];
+        for(let j=0;j<Math.ceil(n/2);j++) pools.forEach((a,i)=>{if(a[r]?.[j])rows.push([...a[r][j],i?'D':'C'])})
+        schedule(rows)
+      }
+    }
   }
-  if(t.mode!=='league'){
+  if(!['league','group','split'].includes(t.mode)){
     let seeds=t.mode==='groups'?groupSeeds(t,keys):idx(n);
     let size=2**Math.ceil(Math.log2(seeds.length)),bye=size-seeds.length;
     while(size>1){
@@ -95,8 +117,9 @@ function table(t,g,live=true){
   const map=new Map(rows.map(r=>[r.i,r]));
   for(const m of t.games){
     if(m.g!==g || !m.status || (!live && m.status!==2)) continue;
-    [m.a,m.b].forEach((id,j)=>{
+    sides(t,m).forEach((id,j)=>{
       const r=map.get(id),s=m.score[j],o=m.score[1-j];
+      if(!r)return;
       r.games++;r.for+=s;r.against+=o;r.diff+=s-o;
       if(s>o){r.w++;r.pts+=3}else if(s===o){r.d++;r.pts++}else r.l++
     })
@@ -105,7 +128,7 @@ function table(t,g,live=true){
 }
 function resolve(t,ref,before=t.games.length){
   if(typeof ref==='number')return Number.isInteger(ref)&&ref>=0&&ref<t.teams.length?ref:null;
-  if(typeof ref!=='string'||!/^(?:[WL]\d+|[A-H][1-8])$/.test(ref))return null;
+  if(typeof ref!=='string'||!/^(?:[WL]\d+|[A-H](?:[1-9]|1[0-6]))$/.test(ref))return null;
   const k=ref[0],p=Number(ref.slice(1));
   if(k==='W'||k==='L'){
     const m=t.games[p];
@@ -130,7 +153,7 @@ function blocked(t,m){
 function affected(t,id,edit){
   const copy={...t,games:t.games.map(m=>m.id===id?{...m,...edit}:{...m})};
   const reset=[];
-  for(const m of copy.games)if(m.round&&m.status&&m.id>id){
+  for(const m of copy.games)if((m.round||t.mode==='split')&&m.status&&m.id>id){
     const old=sides(t,t.games[m.id]),now=sides(copy,m);
     if(now.some((team,j)=>team===null||team!==old[j])){
       reset.push(m.id);Object.assign(m,{status:0,score:[0,0],start:0,elapsed:0})
@@ -141,9 +164,9 @@ function affected(t,id,edit){
 function progress(t){
   const all=t.games.length, done=t.games.filter(m=>m.status===2).length,active=t.games.filter(m=>m.status===1);
   const next=t.games.filter(m=>m.status===0);
-  const phase=done===all?'Beendet':(active[0]||next[0])?.round?(active[0]||next[0]).g:t.mode==='league'?'Liga':'Gruppenphase';
+  const phase=done===all?'Beendet':(active[0]||next[0])?.round?(active[0]||next[0]).g:t.mode==='league'?'Liga':t.mode==='split'&&['C','D'].includes((active[0]||next[0])?.g)?'Sieger- und Verlierergruppen':'Gruppenphase';
   let winner;
-  if(done===all)winner=t.mode==='league'?table(t,'Liga')[0]?.i:all?resolve(t,'W'+(all-1)):t.teams.length===1?0:undefined;
+  if(done===all)winner=t.mode==='league'?table(t,'Liga')[0]?.i:t.mode==='split'?table(t,'C')[0]?.i:t.mode==='group'?undefined:all?resolve(t,'W'+(all-1)):t.teams.length===1?0:undefined;
   return {all,done,active,next,phase,winner}
 }
 function defaults(){

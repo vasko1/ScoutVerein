@@ -2,6 +2,16 @@
 
 CupPilot verwaltet Turniere, Teams, Spielpläne, Tabellen, Ergebnisse, Titelbilder und Sponsoren. Wer zuschaut, kann veröffentlichte Turniere ohne Anmeldung nach Ort, PLZ, Name, Sportart und Status filtern. Die Anwendung zeigt Beispiele, bis jemand das erste Turnier veröffentlicht.
 
+## Turniermodi
+
+- **Gruppen + Finale:** Gruppenspiele, danach K.-o.-Runde mit wählbarem Einstieg von Finale bis Achtelfinale.
+- **Gruppen ohne Finale:** Jede Gruppe spielt „jeder gegen jeden“; die Gruppentabellen sind das Endergebnis.
+- **Jeder gegen jeden (Liga):** Eine gemeinsame Tabelle ohne Ausscheiden.
+- **Finalrunde (K.-o.):** Direkter K.-o.-Baum, optional mit Spiel um Platz 3.
+- **Gewinner-/Verlierergruppe:** Zwei Vorrundengruppen; die obere Hälfte erreicht die Gewinnergruppe, die untere Hälfte die Verlierergruppe. Beide Gruppen spielen anschließend „jeder gegen jeden“.
+
+Für **Gewinner-/Verlierergruppe** wird eine durch vier teilbare Teamzahl benötigt (4, 8, 12, …, 32).
+
 ## Installation auf einem Webserver
 
 1. Entpacke das **gesamte ZIP** auf deinem Webspace. Behalte die Struktur der Ordner bei. Die Datei `index.php` liegt im Hauptordner und lädt Programmteile aus `app/` und `src/`.

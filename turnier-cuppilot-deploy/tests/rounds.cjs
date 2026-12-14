@@ -49,7 +49,8 @@ function finish(v){
     Object.assign(m,{score:[a,b],status:2,elapsed:970})
   }
   assert.equal(progress(v).phase,'Beendet')
-  assert.ok(Number.isInteger(progress(v).winner))
+  if(v.mode==='group')assert.equal(progress(v).winner,undefined)
+  else assert.ok(Number.isInteger(progress(v).winner))
   matches+=v.games.length
   test(v)
 }
@@ -58,6 +59,7 @@ assert.equal(singleton.games.length,0)
 assert.equal(progress(singleton).winner,0)
 for(let n=2;n<=32;n++)for(const bronze of [true,false]){
   for(const mode of ['ko','league'])finish(make(n,mode,2,undefined,bronze,n%16+1))
+  if(n%4===0)finish(make(n,'split',2,undefined,false,n%16+1))
   for(const groups of validGroups(n)){
     const allowed=[2,4,8,16].filter(s=>s>=groups&&s<=n)
     assert.deepEqual(allowedKnockouts(n,groups),allowed)
@@ -85,6 +87,7 @@ for(let n=2;n<=32;n++)for(const bronze of [true,false]){
       assert.equal(progress(copy).winner,undefined)
       test(copy)
     }
+    finish(make(n,'group',groups,undefined,false,n%16+1))
     const original=make(n,'groups',groups)
     assert.equal(knockoutSize(original),groups*2)
     assert.equal(validate({cuppilot:1,item:original}).knockoutSize,groups*2)

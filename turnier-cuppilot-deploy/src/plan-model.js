@@ -21,6 +21,20 @@ var parsePlan = (() => {
       'Vorrunde danach KO System', 'Vorrundengruppen und Endspiel', 'Gruppen danach Viertelfinale',
       'Gruppenphase + K.O.', 'Gruppen + K.o.', '2 Gruppen, jeder gegen jeden dann Finale', 'zwei Gruppen danach die Besten gegeneinander', 'Gruppenspiele und anschließend die Gewinner im K.o.'
     ],
+    group: [
+      'Gruppen ohne Finale', 'mehrere Gruppen ohne Endrunde', 'nur Gruppenspiele',
+      'Gruppensieger ohne K.o.', 'zwei Gruppen und dann ist Schluss', 'Gruppen und Tabellen entscheiden',
+      'Jeder gegen jeden innerhalb jeder Gruppe ohne Finalrunde', 'vier Gruppen nur mit Gruppenspielen',
+      'mehrere Gruppen ohne Ausscheidung', 'Gruppenmodus ohne Playoffs', 'Vorrunde ohne anschließende Endrunde'
+    ],
+    split: [
+      'Gewinner- und Verlierergruppe', 'Gewinnergruppe und Verlierergruppe',
+      'nach der Vorrunde in Gewinner- und Verlierergruppe', 'Gewinner Verlierer Gruppen',
+      'die besten in die Siegergruppe und die anderen in die Verlierergruppe',
+      'Siegergruppe Verlierergruppe', 'zwei Vorrundengruppen danach Aufteilung in Gewinner und Verlierer',
+      'Gewinner- und Verliererrunde nach der Gruppenphase', 'Top Teams in die Gewinnergruppe',
+      'Gewinner Verlierer Gruppe ohne K.o.', 'Aufstieg und Abstieg zwischen Gruppen'
+    ],
     league: [
       'Liga', 'Ligamodus', 'Liga Modus', 'als Liga', 'Meisterschaft', 'Tabelle', 'Punktesystem',
       'jeder gegen jeden', 'alle gegen alle', 'jeder spielt gegen jeden',
@@ -236,7 +250,12 @@ var parsePlan = (() => {
     let context = plain.replace(/^(?:bitte\s+)?(?:erstelle?|plane?|organisiere|mach)(?:\s+mir)?(?:\s+(?:den|einen?|das))?\b/, ' ');
     for (const field of [plan.name, plan.place]) if (field) context = context.replace(clean(field), ' ');
     context = context.replace(/\b(?:ohne|keine?)\s+(?:wechsel)?pause[n]?\b/g, ' ').replace(/\b\d+\s*(?:teams?|mannschaften|spiel(?:felder|plaetze)|plaetze?|felder?|min(?:uten?)?|uhr)\b/g, ' ');
-    set('mode', plan.groups > 1 ? 'groups' : infer(context));
+    let mode;
+    if (/(?:gewinner|sieger).*(?:verlierer)(?:gruppe)?|(?:verlierer).*(?:gewinner|sieger)(?:gruppe)?/.test(context)) mode='split';
+    else if (/(?:grupp\w*|vorrunde).*(?:ohne (?:final|end|playoffs?)|nur (?:gruppen|tabell))|(?:ohne (?:final|end|playoffs?)).*(?:grupp\w*|vorrunde)/.test(context)) mode='group';
+    else if (/(?:jeder gegen jeden|alle gegen alle|jeder spielt gegen jeden)/.test(context)&&!/(?:final\w*|k\.? ?o\.)/.test(context)) mode='league';
+    else mode=infer(context);
+    set('mode',mode||(plan.groups>1?'groups':undefined));
     return plan;
   }
   return parsePlan;

@@ -33,14 +33,14 @@ function header(){
 }
 function hero(p){
   const live=p.active.length>0;
-  let state=live?'<span class="badge green"><i></i>Live</span>':p.winner!=null?'<span class="badge green">'+icon('Trophy',15)+'Beendet</span>':'<span class="badge glass">'+(p.done?'Pause':'Geplant')+'</span>';
+  let state=live?'<span class="badge green"><i></i>Live</span>':p.done===p.all?'<span class="badge green">'+icon('Trophy',15)+'Beendet</span>':'<span class="badge glass">'+(p.done?'Pause':'Geplant')+'</span>';
   if(frozen)state='<span class="badge glass">Stand vom '+esc(snap.date)+'</span>';
   const meta=(ic,v)=>'<span>'+icon(ic,17)+esc(v)+'</span>';
   return '<section class="hero"'+headerStyle(t)+'><div class="hero-top">'+state+(p.winner==null?'<span>'+esc(p.phase)+(demo?' · Beispiel':owned?(t.published?' · Öffentlich':' · Privat'):'')+'</span>':'')+'</div><h1>'+esc(t.name)+'</h1><div class="meta">'+meta('CalendarDays',shortDate(t.date))+([addressOf(t),t.place].filter(Boolean).length?meta('MapPin',[addressOf(t),t.place].filter(Boolean).join(' · ')):'')+meta('Users',t.teams.length+' Teams')+meta('Pitch',t.fields===1?'1 Platz':t.fields+' Plätze')+'</div>'+
     (readOnly()?(!frozen&&!tv?'<div class="hero-actions">'+(demo?btn('useDemo','CopyPlus','<span>Vorlage nutzen</span>','btn glass','aria-label="Vorlage nutzen"'):btn('share','Share2','<span>Teilen</span>','btn glass','aria-label="Teilen"'))+'</div>':''):'<div class="hero-actions">'+btn('share','Share2','<span>Teilen</span>','btn glass','aria-label="Teilen"')+ib('brand-open','PanelTop','Titelbild und Sponsoren','btn glass square')+ib('settings','Settings','Turniereinstellungen','btn glass square')+'</div>')+'</section>'
 }
 function navbar(){
-  const tabs=[['overview','LayoutGrid','Übersicht'],['games','CalendarDays','Spielplan'],...(t.mode!=='ko'?[['table','ListOrdered','Tabellen']]:[]),...(t.mode!=='league'?[['ko','Tree','Finalrunde']]:[]),['teams','Users','Teams']];
+  const tabs=[['overview','LayoutGrid','Übersicht'],['games','CalendarDays','Spielplan'],...(t.mode!=='ko'?[['table','ListOrdered','Tabellen']]:[]),...(['groups','ko'].includes(t.mode)?[['ko','Tree','Finalrunde']]:[]),['teams','Users','Teams']];
   return '<nav aria-label="Turnier"><div class="tabstrip">'+tabs.map(([a,ic,n])=>btn('tab:'+a,ic,n,tab===a?'tab current':'tab',tab===a?'aria-current="page"':'')).join('')+'</div>'+(readOnly()?'':btn('tv','Monitor','<span>TV-Modus</span>','tvbutton','aria-label="TV-Modus"'))+'</nav>'
 }
 const heading=(ic,title,end='',cls='')=>'<div class="heading '+cls+'"><h2>'+(ic?icon(ic,22):'')+title+'</h2>'+end+'</div>';
@@ -103,7 +103,8 @@ function plan(){
   return heading('','Spielplan',ib('print','Printer','Spielplan drucken','plain round'))+'<div class="filters">'+controls+'</div>'+matches(selected)
 }
 function tables(){
-  return '<div class="fulltable">'+groupKeys(t).map(g=>heading('',g==='Liga'?'Tabelle':groupLabel(g))+standings(g,true)).join('')+info('Info','Live-Spielstände zählen mit. Sieg 3 Punkte, Remis 1 Punkt. Bei Gleichstand entscheiden Tordifferenz, erzielte Tore und dann die Reihenfolge der Teams.')+'</div>'
+  const keys=groupKeys(t).filter(g=>t.mode!=='split'||participants(t,g).length);
+  return '<div class="fulltable">'+keys.map(g=>heading('',g==='Liga'?'Tabelle':groupLabel(g))+standings(g,true)).join('')+info('Info','Live-Spielstände zählen mit. Sieg 3 Punkte, Remis 1 Punkt. Bei Gleichstand entscheiden Tordifferenz, erzielte Tore und dann die Reihenfolge der Teams.')+'</div>'
 }
 function knockout(){
   const finals=t.games.filter(m=>m.round);
@@ -116,13 +117,13 @@ function knockout(){
   return heading('','Finalrunde')+'<div class="bracket">'+rounds.map(r=>'<section><h3>'+finals.find(m=>m.round===r).g+'</h3><div>'+finals.filter(m=>m.round===r).map(card).join('')+(r===2&&finals.some(m=>m.round===3)?'<h3>Spiel um Platz 3</h3>'+card(finals.find(m=>m.round===3)):'')+'</div></section>').join('')+'</div>'
 }
 function teamList(){
-  const keys=groupKeys(t);
+  const keys=groupKeys(t).filter(g=>!['C','D'].includes(g)||participants(t,g).length);
   return heading('','Teams <span class="count">'+t.count+'</span>',readOnly()?'':btn('rename','PencilLine','Teams bearbeiten','btn'))+
     (keys.length?keys:['']).map(g=>'<section>'+(keys.length>1?'<h3>'+groupLabel(g)+'</h3>':'')+'<div class="teams">'+(g?participants(t,g):idx(t.count)).map(i=>btn('team:'+i,'',badge(i,44)+'<strong>'+esc(t.teams[i])+'</strong>'+icon('ChevronRight',18),'box team')).join('')+'</div></section>').join('')
 }
 function render(){
   const p=t&&progress(t);
-  if(t&&((tab==='ko'&&t.mode==='league')||(tab==='table'&&t.mode==='ko')))tab='overview';
+  if(t&&((tab==='ko'&&!['groups','ko'].includes(t.mode))||(tab==='table'&&t.mode==='ko')))tab='overview';
   document.title=(t?t.name+' · ':'')+'CupPilot';
   if(!t)return
   const main=hero(p)+sponsorPanel()+navbar()+'<div class="content">'+({overview,games:plan,table:tables,ko:knockout,teams:teamList}[tab]||overview)(p)+'</div>'
