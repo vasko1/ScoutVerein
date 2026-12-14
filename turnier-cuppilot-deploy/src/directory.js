@@ -40,7 +40,8 @@ async function request(path,method='GET',data){
   const [route,args]=path.split('?')
   const tunnel=method==='PUT'||method==='DELETE'
   const httpMethod=tunnel?'POST':method
-  const url=basePath+'?api='+encodeURIComponent(route)+(args?'&'+args:'')+(tunnel?(args?'&':'&')+'_method='+encodeURIComponent(method):'')
+  const api=route.split('/').map(encodeURIComponent).join('/')
+  const url=basePath+'?api='+api+(args?'&'+args:'')+(tunnel?'&_method='+encodeURIComponent(method):'')
   const headers={Accept:'application/json'},upload=data instanceof FormData
   if(method!=='GET')headers['X-CSRF-Token']=csrfToken
   if(data&&!upload)headers['Content-Type']='application/json'
