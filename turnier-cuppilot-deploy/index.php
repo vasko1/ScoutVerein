@@ -86,6 +86,16 @@ try {
     if ($api==='payments/subscription'&&$method==='POST') {
         requireUser($user);sendJson(createSubscription($db,$user,$data),201);
     }
+    if ($api==='cups'&&$method==='POST') {
+        if (($data['_delete']??false)===true) {
+            $id=inputText($data['id']??'');
+            sendJson(saveTournament($db,$user,'DELETE',$id,$data),200);
+        }
+        $item=$data['item']??null;
+        if (is_array($item) && isset($item['id'],$item['rev'])) {
+            sendJson(saveTournament($db,$user,'PUT',inputText($item['id']),$data),200);
+        }
+    }
     if (preg_match('~^cups(?:/([a-f0-9]{32}))?$~D',$api,$matches))
         sendJson(saveTournament($db,$user,$method,$matches[1]??null,$data),$method==='POST'?201:200);
     reject('Nicht gefunden.',404);

@@ -247,7 +247,14 @@ async function writeCup(method,v,success){
   const token=loadingToken
   busy=true;modal.setAttribute('aria-busy','true')
   try{
-    const r=await request(dest,method,method==='DELETE'?{rev:v.rev}:{item:v})
+    let r
+    try{
+      r=await request(dest,method,method==='DELETE'?{rev:v.rev}:{item:v})
+    }catch(err){
+      if((method==='PUT'||method==='DELETE')&&err.status===404){
+        r=await request('cups','POST',method==='DELETE'?{_delete:true,id:v.id,rev:v.rev}:{item:v})
+      }else throw err
+    }
     if(token===loadingToken)success(r.item)
   }catch(err){if(token===loadingToken)writeProblem(err)}
   finally{busy=false;modal.removeAttribute('aria-busy')}
