@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+// CupPilot • Deploy this project folder as your web root.
+ini_set('display_errors','0');
+umask(0077);
+if (PHP_VERSION_ID<80200 || !class_exists('SQLite3') || !extension_loaded('gd')||
+    !extension_loaded('mbstring')||!extension_loaded('openssl')||!extension_loaded('session')||
+    !function_exists('imagejpeg')||!function_exists('imagepng')) {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('CupPilot benötigt PHP ab 8.2 mit SQLite3, GD (JPEG und PNG), OpenSSL, Sessions und mbstring.');
+}
+$root=__DIR__;
+require_once $root.'/app/bootstrap.php';
+require_once $root.'/app/auth.php';
+require_once $root.'/app/media.php';
+require_once $root.'/app/rules.php';
+require_once $root.'/app/tournaments.php';
+securityHeaders();
+
+function shellPage(string $root): never {
+    $dir=$root.'/src/';
+    $read=static fn(string $name): string=>file_get_contents($dir.$name);
+    $css=$read('style.css')."\n".$read('directory.css')."\n".$read('account.css')."\n".$read('branding.css');
+    $css=str_replace(['stadion.jpg','inter.woff2'],['data:image/jpeg;base64,'.base64_encode($read('stadion.jpg')),
+        'data:font/woff2;base64,'.base64_encode($read('inter.woff2'))],$css);
+    $parts=['qr','icons','crests','plan-model','engine','shared','ui','directory','account','branding','actions'];
+    $js=implode("\n;\n",array_map(static fn($f)=>$read($f.'.js'),$parts));
+    $nonce=base64_encode(random_bytes(18));
+    $html=strtr($read('index.html'),[
+        '<script id="appScript">'=>'<script nonce="'.$nonce.'" id="appScript">',
+        '/*CODE*/'=>$js,'/*STYLE*/'=>$css,
+        '<!--LICENSES-->'=>'<!-- '.str_replace('--','—',$read('Lucide-LICENSE')."\n".$read('Inter-LICENSE')."\n".$read('QR-LICENSE')).' -->'
+    ]);
+    header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'");
+    header('Content-Type: text/html; charset=utf-8');
+    echo $html;exit;
+}
+
+try {
+    $dir=privateDir();
+    setupSession($dir);
+    $api=trim(inputText($_GET['api']??''),'/');
+    $method=$_SERVER['REQUEST_METHOD'];
+    if ($api==='' && !isset($_GET['media']) && ($method==='GET'||$method==='HEAD')) shellPage($root);
+    define('CUP_KEY',appKey($dir));
+    $db=new CupStore($dir.'/cuppilot.sqlite');
+    $user=userInSession($db);
+    if ($method==='GET') {
+        if (isset($_GET['media'])) serveImage($db,$user,inputText($_GET['media']));
+        if ($api==='session') sendJson(sessionInfo($user));
+        if ($api==='mine'||$api==='cups') sendJson(directoryResults($db,$user,$api==='mine'));
+        if (preg_match('~^cups/([a-f0-9]{32})$~D',$api,$matches)) sendJson($db->atomic(fn()=>cupDetail($db,$matches[1],$user),true));
+        reject('Nicht gefunden.',404);
+    }
+    checkWrite();
+    if ($api==='media'&&$method==='POST') sendJson(uploadImage($db,requireUser($user)),201);
+    $data=jsonBody();
+    if ($method==='POST'&&str_starts_with($api,'auth/')) sendJson(authOperation($db,$user,substr($api,5),$data));
+    if (preg_match('~^cups(?:/([a-f0-9]{32}))?$~D',$api,$matches))
+        sendJson(saveTournament($db,$user,$method,$matches[1]??null,$data),$method==='POST'?201:200);
+    reject('Nicht gefunden.',404);
+} catch (ClientFault $e) {
+    sendJson(['error'=>$e->getMessage()],$e->getCode());
+} catch (Throwable $e) {
+    error_log('CupPilot '.get_class($e).' in '.basename($e->getFile()).' line '.$e->getLine());
+    sendJson(['error'=>'Serverfehler. Bitte prüfe die PHP-Module und den privaten Speicherordner.'],500);
+}

@@ -1,0 +1,32 @@
+#authForm{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#authForm p,.authDialog p{margin:0;color:var(--slate);line-height:1.55}
+#authForm small{font-weight:450;color:var(--slate);line-height:1.4}
+#authForm .btn{width:100%;height:46px;font-size:.96rem}
+.authHint,.factorActive{display:flex;align-items:center;gap:8px;font-size:.85rem;line-height:1.45}
+.authHint{padding:10px 12px;border-radius:10px;color:#4d389e;background:var(--lilac)}
+.summary .factorActive{color:#08745a;margin-top:8px}
+.authDialog .authSwitch{margin-top:16px;text-align:center;font-size:.9rem}
+.authDialog .authSwitch+.authSwitch{margin-top:5px}
+.authSwitch .link{display:inline;padding:0;min-height:26px;font-size:inherit}
+.authDialog .factorQR{width:min(224px,100%);height:auto;justify-self:center;image-rendering:pixelated;border:1px solid var(--line);border-radius:12px}
+.authDialog .secretBox{padding:0 0 12px;font-size:.88rem}
+.secretBox code{display:block;color:var(--ink);font:600 .94rem/1.5 monospace;letter-spacing:.04em;word-break:break-all;text-align:center;padding:10px;background:var(--bg);border-radius:8px;margin-top:10px;user-select:all}
+#authForm .otpEntry{font-size:1.4rem;letter-spacing:.4em;font-weight:650;font-variant-numeric:tabular-nums;text-align:center;height:52px;padding-left:1em}
+#authForm .backupEntry{font-family:monospace;text-transform:uppercase;text-align:center}
+.codeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:17px 12px;border-radius:12px;background:var(--bg);margin:18px 0}
+.codeGrid code{font:600 .95rem/1.5 monospace;text-align:center}
+.keepCodes .dialogtop button{display:none}
+.formgrid.schedule #qualifierNote{grid-column:1/-1;color:var(--slate);font-size:.865rem;line-height:1.42;margin:-5px 0 1px}
+@media(max-width:600px){
+  .codeGrid{grid-template-columns:1fr;gap:5px;margin:12px 0}
+  .authDialog .factorQR{width:185px}
+  .authDialog.keepCodes .dialogfoot{justify-content:space-between}
+  .authDialog.keepCodes .dialogfoot .btn{padding-inline:9px}
+  .formgrid.schedule #knockouts{grid-column:1/-1}
+}
+
+@media(max-width:540px){
+  .hero:has([data-do="brand-open"]) .hero-top>span:nth-child(2){max-width:calc(100vw - 245px);line-height:1.28}
+  .hero:has([data-do="brand-open"]) {padding-top:19px}
+  .hero-actions [data-do="brand-open"]{display:none}
+}

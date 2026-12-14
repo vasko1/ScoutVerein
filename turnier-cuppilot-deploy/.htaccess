@@ -1,0 +1,5 @@
+DirectoryIndex index.php
+
+<FilesMatch "^(?:master\.key|.*\.(?:sqlite|sqlite3|db|log))$">
+  Require all denied
+</FilesMatch>

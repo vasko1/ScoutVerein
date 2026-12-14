@@ -1,0 +1,60 @@
+.hero[data-brand-cover]{background:#14152c var(--brand-cover) no-repeat center/cover}
+.hero[data-brand-cover]:before{background:linear-gradient(90deg,#0d102cde,#0d102c99 59%,#0d102c36)}
+.hero[data-brand-cover] .btn.glass{background:#10132b91}
+.brandStrip{display:flex;align-items:center;margin-top:12px;padding:13px 22px;gap:22px}
+.brandStrip h2{color:var(--slate);font-size:.875rem;letter-spacing:-.012em;font-weight:575}
+.brandStrip>div{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 32px;padding-left:22px;border-left:1px solid var(--line)}
+.brandPartner{display:inline-flex;align-items:center;justify-content:center;line-height:1.28;gap:10px;overflow-wrap:anywhere;max-width:min(100%,320px);color:#333c52;font-size:.95rem}
+.brandPartner img,.brandLogoView img{display:block;object-fit:contain}
+.brandPartner img{max-width:96px;max-height:42px}
+.brandPartner>.icon{color:var(--muted)}
+.brandPartner i{color:#623be2}.brandPartner:nth-child(2) i{color:#068475}.brandPartner:nth-child(3) i{color:#e04539}
+a.brandPartner:hover strong{color:var(--dark);text-decoration:underline;text-underline-offset:3px}
+#brandEdit h3{font-size:1.05rem}
+#brandEdit p{font-size:.902rem;margin:5px 0 14px}
+#brandEdit .brandNote{font-size:.84rem;margin:14px 0 0;color:var(--muted)}
+.brandPreview.hero{width:100%;min-width:0;padding:18px 22px;border-radius:12px;min-height:110px;aspect-ratio:5.2;background-size:cover}
+.brandPreview strong{max-width:70%;overflow-wrap:anywhere;line-height:1.2;font-size:1.2rem;letter-spacing:-.035em;font-weight:730}
+.brandTools,.brandLead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brandHeader .brandTools{margin:12px 0 0}
+.brandStatus{display:block;color:#a21c3b;overflow-wrap:anywhere}
+.brandStatus:not(:empty){margin-top:7px}
+[data-loading] .brandStatus{color:var(--slate)}
+.brandLead{margin-top:22px;border-top:1px solid var(--line);padding-top:20px;gap:10px}
+.brandRow{position:relative;display:grid;grid-template-columns:125px minmax(0,1fr) 36px;gap:16px;align-items:start;padding:16px;margin-bottom:12px;background:#fafaff;border:1px solid var(--line);border-radius:14px;scroll-margin-block:14px}
+.brandFields{display:grid;gap:10px}
+.brandRow .round{width:36px;height:36px;color:#7a5260}
+.brandRow .round:hover{color:#b11b3c;background:#ffedf1}
+.brandLogo{align-self:center}
+.brandLogoView{display:grid;place-items:center;height:75px;border-radius:10px;border:1px dashed #cdd1e0;background:white;color:#8189a0;padding:7px}
+.brandLogoView img{width:100%;height:59px;min-width:0}
+.brandLogo .brandTools{margin-top:8px;gap:5px;flex-direction:column}
+.brandLogo .link{font-size:.845rem;min-height:25px;gap:5px}
+.brandLogo .link>.icon{width:16px;height:16px}
+.brandLogo [data-do=brand-clear]{color:var(--slate)}
+@media(max-width:720px){
+  .hero[data-brand-cover]:before{background:linear-gradient(90deg,#0d102cda,#0d102c83)}
+  .brandStrip{flex-direction:column;align-items:flex-start;gap:9px;padding:14px 16px}
+  .brandStrip>div{border:0;padding:0;gap:12px 18px;justify-content:flex-start;max-width:100%}
+  .brandPartner{font-size:.875rem;gap:7px}
+  .brandPartner img{max-width:78px;max-height:34px}
+}
+@media(max-width:540px){
+  .brandingDialog .dialogtop h2{font-size:1.02rem;gap:7px}
+  .brandRow{grid-template-columns:minmax(0,1fr);gap:12px;padding:13px}
+  .brandRow .round{position:absolute;right:9px;top:10px}
+  .brandLogo{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;margin-right:31px}
+  .brandLogoView{height:56px;padding:4px}
+  .brandLogoView img{height:46px}
+  .brandLogo .brandTools{margin:0;align-items:flex-start;justify-content:center;gap:3px}
+  .brandLogo .brandStatus{grid-column:1/-1;margin:0}
+  .brandLogo .brandStatus:empty{display:none}
+  .brandHeader .brandTools .btn{height:38px;padding-inline:10px}
+  .brandHeader .brandTools .link{font-size:.837rem}
+  .brandPreview.hero{min-height:102px;padding:12px 15px}
+  .brandPreview strong{font-size:1rem}
+}
+@media(max-width:365px){
+  .brandLogo .brandTools .icon,.brandingDialog .dialogtop h2 .icon{display:none}
+  .brandHeader .brandTools{gap:9px}
+}

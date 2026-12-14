@@ -1,0 +1,167 @@
+a{color:inherit;text-decoration:none}
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1;font-size:.90625rem;font-weight:595;cursor:pointer}
+a:focus-visible{outline:3px solid #9a88ff;outline-offset:3px}
+a.menurow{display:flex;font-weight:585}
+.portal .account{border-radius:50%;width:40px;height:40px;background:#ece9ff;color:#5830dc;font-size:1rem;font-weight:700;border:1px solid #ded7ff;margin-left:4px}
+.portal .account:hover{background:#e2dbff}
+.portnav{align-self:stretch;display:flex;align-items:stretch;gap:26px;margin-left:25px}
+.navitem{color:var(--slate);font-size:.94rem;position:relative;font-weight:550;white-space:nowrap;gap:8px}
+.navitem.active,.navitem:hover{color:var(--purple)}
+.navitem.active:after{content:'';position:absolute;bottom:-1px;width:100%;height:3px;background:var(--purple);border-radius:3px 3px 0 0}
+.signout{color:#bd263f;border-top:1px solid var(--line);margin-top:5px}
+.hero.discover{padding:42px 44px 85px;min-height:clamp(240px,20vw,278px);gap:10px;background-position:center 73%}
+.discover h1{font-size:clamp(2.35rem,3.8vw,3.35rem);letter-spacing:-.055em;font-weight:735}
+.discover p{color:#e6e5f6;max-width:60%;font-size:1.115rem;font-weight:420;letter-spacing:-.02em}
+#finder{position:relative;margin:-48px 35px 0;background:white;min-height:96px;border-radius:17px;display:grid;grid-template-columns:1.32fr 1fr .83fr max-content;align-items:center;padding:16px 21px 16px 10px;overflow:visible;box-shadow:0 6px 21px #1e195111,0 1px 3px #201c3807}
+.sfield{display:flex;flex-direction:row;align-items:center;padding:0 22px;gap:14px;min-width:0}
+.sfield+.sfield{border-left:1px solid #e1e3eb}
+.sfield>.icon{color:#656f85}
+.sfield:focus-within>.icon,.sfield:focus-within b{color:var(--purple)}
+.sfield>span{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.sfield b{font-size:.91rem;font-weight:645;color:var(--ink)}
+.sfield input{height:26px;line-height:1.3;padding:0;background:transparent;border:0;border-radius:3px;font-size:.985rem;box-shadow:none}
+.sfield input:focus{outline:none;box-shadow:0 2px var(--purple)}
+.sfield input::placeholder{font-weight:420;color:#758096}
+#finder .btn{height:52px;padding:0 28px;border-radius:12px;gap:10px;font-size:.99rem}
+.listinghead,.listingtitle,.dirfilters,.myIntro,.crumb,.paging,.vislabel,.visibility{display:flex;align-items:center}
+.listinghead,.myIntro{justify-content:space-between;gap:14px}
+.listinghead{margin:39px 0 17px}
+.listinghead h2{font-size:1.55rem;font-weight:705}
+.listingtitle{gap:12px}
+.listingtitle .count{height:26px;min-width:27px;font-size:.88rem}
+.dirfilters{gap:10px}
+.dirfilters select{width:auto;height:39px;font-size:.9rem;font-weight:510}
+.applied{display:flex;margin:-5px 0 15px}
+.applied .link{font-size:.855rem}
+.applied .icon{width:16px;height:16px}
+.cuprow{display:grid;grid-template-columns:72px 52px minmax(0,1.9fr) minmax(95px,.55fr) 113px 88px 101px 20px;align-items:center;gap:18px;min-height:108px;padding:18px 25px 18px 17px;transition:background .15s}
+.cuprow:focus-visible{outline-offset:-3px}
+.cuprow+.cuprow{border-top:1px solid var(--line)}
+.cuprow:hover{background:#fbfaff}
+.cuprow:hover .cupinfo strong,.cuprow:hover .chev{color:var(--purple)}
+.cuprow .crest{--s:48px}
+.dateblock{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line);padding-right:16px;line-height:1.13;color:#5a6276;font-size:.84rem;font-weight:620}
+.dateblock b{font-size:1.47rem;font-weight:690;letter-spacing:-.04em;color:var(--ink)}
+.dateblock>span{color:var(--purple);font-size:.8rem;text-transform:uppercase;letter-spacing:.035em;margin:2px 0}
+.dateblock small{font-size:.75rem;font-weight:450}
+.cupinfo{display:flex;flex-direction:column;min-width:0;gap:6px;overflow-wrap:anywhere}
+.cupinfo strong{font-size:1.12rem;letter-spacing:-.028em;line-height:1.26}
+.cupinfo>span{font-size:.9rem;color:var(--muted);line-height:1.42}
+.cupinfo svg{vertical-align:-3px;display:inline;margin-right:5px}
+.cupsport,.cupteams,.cuptime{color:#434e63;font-size:.919rem;font-weight:505;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.cupteams svg,.cuptime svg{color:#778198}
+.chev{color:#8e95a8}
+.rowbadge{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cupstate{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:5px 13px;border-radius:99px;background:#f0f3f8;color:#515e72;font-size:.822rem;font-weight:605}
+.cupstate.live{color:#c91d3d;background:#ffedf1}
+.cupstate.live i{display:block;width:7px;height:7px;border-radius:50%;background:#ee3153}
+.cupstate.planned{background:#efedff;color:#5c36d4}
+.cupstate.break{background:#fcf1d7;color:#945909}
+.demoNote{margin:17px 0 0;color:var(--muted);font-size:.875rem}
+.loading{text-align:center;color:var(--slate);padding:56px}
+.paging{justify-content:center;gap:22px;margin-top:22px}
+.myIntro{margin:10px 0 22px}.myIntro h1{font-size:2rem}
+.my #finder{margin:0}.my .listinghead{margin-top:30px}
+.my>.menurow{background:#ece8ff;color:var(--purple);padding:15px 20px;border-radius:12px;margin:0 0 18px}
+.vislabel{font-size:.82rem;color:#62697b;gap:5px}
+.crumb{gap:9px;color:var(--slate);margin:-4px 0 18px;align-items:center;font-size:.9rem}
+.crumb .link{white-space:nowrap}
+.crumb>span:nth-child(3){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb .visibility{gap:7px;white-space:nowrap;color:var(--slate)}
+.crumb .visibility:hover{color:var(--purple)}
+.linkfield{margin-top:15px}
+.public-choice{background:#f5f4fe;padding:13px 15px;border-radius:11px;margin:17px 0}
+.public-choice .check{margin:0;font-size:.95rem;color:var(--ink);font-weight:640}
+.public-choice p{font-size:.858rem;color:#5d5a77;margin:4px 0 0 27px}
+dialog[aria-busy=true]{cursor:progress;pointer-events:none}
+dialog[aria-busy=true] .dialogfoot{opacity:.55}
+dialog[aria-busy=true]:after{content:'Wird gespeichert …';color:var(--purple);text-align:center;padding:8px 0 12px;font-size:.88rem}
+.formgrid.basics>label,.formgrid.schedule>label{grid-row:auto;grid-column:auto}
+@media(min-width:1500px){.cuprow{gap:23px}}
+@media(max-width:1120px){
+  .portnav{gap:20px;margin-left:16px}.navitem .icon{display:none}
+  .cuprow{grid-template-columns:62px 46px minmax(0,1.7fr) 94px 94px 76px 88px 19px;gap:13px;padding:17px}
+  .cuprow .crest{--s:43px}.cupinfo strong{font-size:1.03rem}.cupteams,.cupsport,.cuptime{font-size:.89rem;gap:6px}
+  .sfield{gap:11px;padding-inline:16px}
+  #finder{margin-inline:25px}.hero.discover{padding-inline:34px}
+}
+@media(max-width:990px){
+  .portal .btn.ai span:first-of-type{display:none}.portal .btn.ai .shortai{display:inline}
+  .portal .btn.ai{padding:0 11px;width:auto}.top.portal{gap:10px}.portnav{gap:16px;margin-left:10px}
+  .navitem{font-size:.89rem}.top.portal .btn.signin{padding-inline:12px}
+  .cuprow{grid-template-columns:60px 44px minmax(0,1fr) 88px 72px 85px 17px;gap:12px}.cupsport{display:none}
+  .hero.discover{min-height:220px;padding:30px 28px 73px}
+  .discover p{font-size:1rem;max-width:62%}
+  #finder{margin:-42px 20px 0;min-height:84px;padding:12px 15px 12px 4px;grid-template-columns:1.26fr 1fr .82fr max-content}
+  #finder .btn{padding-inline:20px;height:48px}.sfield{padding-inline:15px;gap:9px}.sfield input{font-size:.925rem}
+  .listinghead{margin-top:30px}.listinghead h2{font-size:1.36rem}
+  .sfield .icon{width:18px;height:18px}
+}
+@media(max-width:830px){
+  .top.portal{gap:8px}.portal .btn{font-size:.865rem;padding-inline:11px}
+  .portal .btn.ai .shortai{display:none}.portal .btn.ai{padding:0;width:40px}
+  .top.portal .btn.signin .icon{display:none}.portnav{gap:14px}
+  .sfield{padding-inline:13px}#finder .btn{font-size:.9rem;padding-inline:14px}
+  .venue{display:none}.cuprow{grid-template-columns:52px 40px minmax(0,1fr) 86px 65px 80px 17px;gap:9px;padding:15px 12px;min-height:97px}
+  .cuprow .crest{--s:38px}.cupinfo>span{font-size:.836rem}.cupstate{padding:5px 10px}
+}
+@media(max-width:754px){
+  .top.portal{flex-wrap:wrap;height:auto;min-height:68px;padding-top:12px;row-gap:2px}
+  .portnav{order:10;width:100%;margin:1px 0 0;gap:20px;height:45px}
+  .navitem .icon{display:block;width:16px;height:16px}
+  .portal .btn.ai{width:auto;padding-inline:10px}.portal .btn.ai .shortai{display:inline}
+  .cuprow{grid-template-columns:49px 40px minmax(0,1fr) 65px 83px 18px}.cupteams{display:none}
+  #finder{margin:-34px 14px 0;padding:13px;gap:12px;grid-template-columns:1fr .78fr max-content}
+  .sfield.q{grid-column:1/-1;border-bottom:1px solid var(--line);padding:2px 9px 10px}
+  .sfield.q>span{flex-direction:row;align-items:center;gap:16px}
+  .sfield.city{border:0}.sfield{padding-inline:9px}.sfield input{font-size:1rem}
+  .hero.discover{padding:29px 21px 65px;min-height:176px}
+  .discover h1{font-size:2rem}.discover p{font-size:.94rem;max-width:58%}
+  .dirfilters select{font-size:.85rem}
+}
+@media(max-width:560px){
+  .top.portal{gap:7px;row-gap:2px}.portal .btn,.top.portal .btn.signin{font-size:.815rem;padding-inline:10px}
+  .portal .btn.ai{width:35px;padding:0}.portal .btn.ai .shortai{display:none}
+  .portal .account{height:35px;width:35px;margin-left:1px}
+  .hero.discover{min-height:174px;padding:23px 16px 63px;background-size:auto 103%;background-position:66% 56%;gap:8px}
+  .discover h1{font-size:clamp(1.38rem,6.1vw,1.78rem);max-width:74%}
+  .discover p{font-size:.87rem;line-height:1.39;max-width:61%}
+  #finder{border-radius:14px;margin:-43px 9px 0;grid-template-columns:1.2fr 1fr;gap:10px;padding:12px}
+  #finder>.btn{grid-column:1/-1;height:42px;margin-top:1px;width:100%}
+  .sfield{gap:6px;padding:0 5px}.sfield b{font-size:.84rem}
+  .sfield.q{padding-inline:6px}.sfield.q b{display:none}
+  .sfield>span{gap:0}.sfield.zip{padding-left:12px}
+  .sfield input{font-size:.94rem}.sfield .icon{width:17px}
+  .listinghead{margin:25px 0 12px;gap:12px;flex-wrap:wrap}
+  .dirfilters{width:100%}.dirfilters .pick{width:auto;flex:1;min-width:0;height:37px}
+  .cuprow{grid-template-columns:40px 31px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px 10px;min-height:90px;padding:13px 10px}
+  .dateblock{grid-row:1/3;grid-column:1;padding-right:10px}
+  .dateblock b{font-size:1.16rem}.dateblock>span,.dateblock small{font-size:.75rem}
+  .cuprow .crest{--s:31px;grid-row:1/3;grid-column:2}
+  .cupinfo{grid-column:3;grid-row:1/3;gap:4px}.cupinfo strong{font-size:.94rem}.cupinfo>span{font-size:.81rem}
+  .rowbadge{grid-column:4;grid-row:1;align-self:end}
+  .cupstate{font-size:.765rem;padding:4px 8px}
+  .cuptime{grid-column:4;grid-row:2;font-size:.78rem;gap:5px;align-self:start;justify-self:center}
+  .cuptime svg,.cupinfo svg{width:14px;height:14px}
+  .cuprow .chev{display:none}
+  .my .cuptime{display:none}.my .rowbadge{grid-row:1/3;align-self:center}
+  .myIntro h1{font-size:1.46rem}.myIntro{margin-top:4px}
+  .crumb>span:nth-child(3){font-size:.82rem}.crumb{gap:5px;margin:0 0 12px}
+  .crumb b{display:none}
+  .formgrid.basics label:first-child,.formgrid.basics label:nth-child(4),.formgrid.schedule label:nth-child(2){grid-column:1/-1}
+  .public-choice{padding:12px}.public-choice .check{font-size:.89rem}
+}
+@media(max-width:485px){
+  .portal .btn.primary span{font-size:0}.portal .btn.primary span:after{content:'Turnier';font-size:.83rem}
+  .portal .btn.primary{padding:0 9px}.top.portal{gap:5px}
+  .portal .btn.primary .icon{width:16px}
+}
+@media(max-width:355px){
+  .portal .btn.primary span{display:none}.portal .btn.primary{width:33px;padding:0}.top.portal .btn.signin{padding-inline:7px}
+  .sfield.zip .icon,.sfield.city .icon{display:none}
+  .cuprow{grid-template-columns:40px minmax(0,1fr) auto}
+  .cuprow .crest{display:none}.cupinfo{grid-column:2}.rowbadge,.cuptime{grid-column:3}
+  .hero.discover h1{max-width:82%}
+}
+
+@media(min-width:785px) and (max-width:830px){.portnav{margin-left:17px;gap:19px}.top.portal .btn.ai{width:auto;padding-inline:11px}.portal .btn.ai .shortai{display:inline}}
