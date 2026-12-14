@@ -23,6 +23,7 @@
   .authDialog.keepCodes .dialogfoot{justify-content:space-between}
   .authDialog.keepCodes .dialogfoot .btn{padding-inline:9px}
   .formgrid.schedule #knockouts{grid-column:1/-1}
+  .adminmetrics{grid-template-columns:repeat(2,1fr)}
 }
 
 @media(max-width:540px){
@@ -30,4 +31,23 @@
   .hero:has([data-do="brand-open"]) {padding-top:19px}
   .hero-actions [data-do="brand-open"]{display:none}
 }
-.adminmetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.adminmetric{padding:14px}.adminmetric small,.adminmetric strong{display:block}.adminmetric strong{font-size:1.6rem;margin-top:3px}.adminTable{overflow-x:auto}.adminTable table{width:100%;border-collapse:collapse}.adminTable td{padding:10px 8px;border-bottom:1px solid #e8eaf1;vertical-align:middle}.adminTable td small{display:block;color:#667085;margin-top:3px}.adminDialog details{margin-top:14px}.paymentplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.paymentplan,.donationform{padding:18px;display:flex;flex-direction:column;gap:9px}.paymentplan h3{margin:0}.paymentplan strong{font-size:1.45rem}.donationform{margin-top:16px}.donationform label{display:flex;flex-direction:column;gap:5px}
+.adminpage{padding-bottom:30px}
+.adminTop{margin:8px 0 18px}
+.adminTop h1{font-size:1.9rem}
+.adminTop p{margin-top:6px}
+.adminmetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.adminmetric{padding:14px}
+.adminmetric small,.adminmetric strong{display:block}
+.adminmetric strong{font-size:1.6rem;margin-top:3px}
+.adminSection{padding:14px 14px 6px;margin-bottom:14px}
+.adminSectionHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.adminSectionHead h3{font-size:1.05rem}
+.adminTable{overflow-x:auto}
+.adminTable table{width:100%;border-collapse:collapse}
+.adminTable td{padding:10px 8px;border-bottom:1px solid #e8eaf1;vertical-align:middle}
+.adminTable td small{display:block;color:#667085;margin-top:3px}
+.adminEditor{padding:16px;margin-bottom:14px}
+.adminEditor h3{margin-bottom:10px}
+.adminEditorActions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px}
+.adminDonation .adminEditorActions{justify-content:flex-start}
+.paymentplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.paymentplan,.donationform{padding:18px;display:flex;flex-direction:column;gap:9px}.paymentplan h3{margin:0}.paymentplan strong{font-size:1.45rem}.donationform{margin-top:16px}.donationform label{display:flex;flex-direction:column;gap:5px}

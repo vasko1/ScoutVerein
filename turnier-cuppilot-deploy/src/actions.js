@@ -312,6 +312,7 @@ function bindActions(e){
     case 'admin-cup-delete':ask('Turnier löschen?','Das Turnier wird dauerhaft aus der Datenbank entfernt.','Löschen',()=>adminCup(key,true),'admin');break;
     case 'admin-plan-new':planForm();break;
     case 'admin-plan':planForm(key);break;
+    case 'admin-plan-cancel':adminPlanEditor=null;adminPanel(false);break;
     case 'admin-plan-delete':ask('Abo-Paket löschen?','Das Paket wird entfernt. Bestehende PayPal-Abos bleiben bei PayPal bestehen.','Löschen',async()=>{try{await request('admin/plans/'+key,'DELETE',{});await adminPanel()}catch(err){error(err.message)}},'admin');break;
     case 'help':help();break;
     case 'share':share();break;

@@ -336,6 +336,7 @@ async function route(){
   }
   if(id){if(action)move(urlFor(id),true);await toCup(id,true)}
   else{
+    if(action==='admin'&&user?.admin){await adminPanel();return}
     resetDetail();page=prior;++loadingToken
     if(action||!user&&params.has('mine'))move(directoryPath(page,query),true)
     drawDirectory()
@@ -345,6 +346,7 @@ async function route(){
     if(action==='new'){draft={...defaults(),city:'',zip:'',published:true,origin:'new'};setupForm()}
     if(action==='ai')aiPanel()
     if(action==='account')accountPanel()
+    if(action==='admin')adminPanel()
     if(action==='import'||action==='legacy'||action==='adopt')accountPanel()
     if(action==='useDemo'&&demo)portalAction('useDemo')
   }
@@ -363,7 +365,7 @@ async function startPortal(){
   catch(err){app.innerHTML='<main class="wrap">'+loadError(err)+'</main>';return}
   window.addEventListener('popstate',route)
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-  const refresh=()=>{if(!document.hidden){if(isDetail())refreshDetail();else if(!modal.open)loadList(true)}}
+  const refresh=()=>{if(!document.hidden){if(isDetail())refreshDetail();else if(page!=='admin'&&!modal.open)loadList(true)}}
   document.addEventListener('visibilitychange',async()=>{if(!document.hidden){await refreshSession();refresh()}})
   setInterval(refresh,14000);setInterval(tick,1000)
 }
