@@ -37,7 +37,7 @@ function cupDetail(CupStore $db,string $id,?array $user): array {
         $sponsors[]=['name'=>$s['name'],'url'=>$s['url'],'logo'=>mediaPath($s['logo_id'])];
     }
     $item=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
-    $item+=['id'=>$id,'rev'=>(int)$row['rev'],'sponsors'=>$sponsors,'header'=>mediaPath($row['header_id'])];
+    $item+=['id'=>$id,'owner'=>(int)$row['owner'],'rev'=>(int)$row['rev'],'sponsors'=>$sponsors,'header'=>mediaPath($row['header_id'])];
     return ['item'=>$item,'mine'=>$uid===(int)$row['owner']];
 }
 function saveTournament(CupStore $db,?array $user,string $method,?string $id,array $data): array {

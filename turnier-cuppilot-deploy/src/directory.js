@@ -199,7 +199,8 @@ function directory(dest='all',preserve=false){
   drawDirectory();scrollTo(0,0)
 }
 function viewItem(v,owner,example=false){
-  t=v;owned=owner&&!tv;demo=example;page='view';render()
+  const canEdit=!!owner||!!(user&&+v.owner===+user.id)||!!user?.admin
+  t=v;owned=canEdit&&!tv;demo=example;page='view';render()
 }
 async function toCup(id,stay=false){
   clearTimeout(waiting);++feed
