@@ -109,7 +109,13 @@ function plan(){
 }
 function tables(){
   const keys=groupKeys(t).filter(g=>t.mode!=='split'||participants(t,g).length);
-  return '<div class="fulltable">'+keys.map(g=>heading('',g==='Liga'?'Tabelle':groupLabel(g))+standings(g,true)).join('')+info('Info','Live-Spielstände zählen mit. Sieg 3 Punkte, Remis 1 Punkt. Bei Gleichstand entscheiden Tordifferenz, erzielte Tore und dann die Reihenfolge der Teams.')+'</div>'
+  const merged=keys.flatMap(g=>table(t,g).map(r=>({...r,g})))
+    .sort((a,b)=>b.pts-a.pts||b.diff-a.diff||b.for-a.for||a.against-b.against||a.i-b.i)
+  const overall=merged.length>1?'<section>'+heading('','Gesamttabelle')+
+    '<div class="box standings"><table><thead><tr><th>#</th><th>Team</th><th>Grp.</th><th>Sp.</th><th class="extra">S</th><th class="extra">U</th><th class="extra">N</th><th>Tore</th><th>+/-</th><th>Pkt.</th></tr></thead><tbody>'+
+    merged.map((r,j)=>'<tr><td>'+(j+1)+'</td><td><span class="side">'+badge(r.i,28)+'<span>'+esc(t.teams[r.i])+'</span></span></td><td>'+esc(groupLabel(r.g))+'</td><td>'+r.games+'</td><td class="extra">'+r.w+'</td><td class="extra">'+r.d+'</td><td class="extra">'+r.l+'</td><td>'+r.for+':'+r.against+'</td><td class="'+(r.diff>0?'pos':'')+'">'+(r.diff>0?'+':'')+r.diff+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+
+    '</tbody></table></div></section>':''
+  return '<div class="fulltable">'+overall+keys.map(g=>heading('',g==='Liga'?'Tabelle':groupLabel(g))+standings(g,true)).join('')+info('Info','Live-Spielstände zählen mit. Sieg 3 Punkte, Remis 1 Punkt. Bei Gleichstand entscheiden Tordifferenz, erzielte Tore und dann die Reihenfolge der Teams.')+'</div>'
 }
 function knockout(){
   const finals=t.games.filter(m=>m.round);
