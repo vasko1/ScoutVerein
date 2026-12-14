@@ -262,7 +262,8 @@ function qrCodeMarkup(url){
 function printQrSheet(){
   const url=new URL(urlFor(t.id),location.origin).href
   $('#print').innerHTML='<article class="qr-sheet">'+
-    '<h1 class="qr-title">Turnier – Live Tabelle und Ergebnisse</h1>'+
+    '<h1 class="qr-title">'+esc(t.name)+'</h1>'+
+    '<p class="qr-subtitle">Live Ergebnisse und Tabelle</p>'+
     '<section class="qr-code"><div class="qr-image">'+qrCodeMarkup(url)+'</div></section>'+
   '</article>'
   close();window.print()

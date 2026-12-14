@@ -283,13 +283,14 @@ details p{padding:10px 0 3px}
   .formgrid{grid-template-columns:1fr}.hero{background-position:64% 55%}
 }
 @media print{
-  @page{margin:14mm;size:A4}
+  @page{margin:10mm;size:A4}
   #app,dialog,#toast{display:none!important}body{background:white;color:black}
   #print{display:block}#print h1{font-size:22pt}#print h2{font-size:15pt;margin:20px 0 8px}#print .matchrow{break-inside:avoid;font-size:10pt;padding:8px;min-height:0;display:flex}#print .sides{display:grid;grid-template-columns:1fr 50px 1fr;padding:0}#print .score{position:static;transform:none}#print .side.right{flex-direction:row-reverse}#print tr{break-inside:avoid}#print td{height:36px}#print section{break-inside:avoid}#print .box{overflow:visible;border:none;box-shadow:none}
-  #print .qr-sheet{height:calc(297mm - 28mm);max-height:calc(297mm - 28mm);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10mm;break-inside:avoid;page-break-inside:avoid}
-  #print .qr-title{margin:0;text-align:center;font-size:21pt;line-height:1.15;max-width:170mm}
+  #print .qr-sheet{height:calc(297mm - 20mm);max-height:calc(297mm - 20mm);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;break-inside:avoid;page-break-inside:avoid;page-break-after:avoid}
+  #print .qr-title{margin:0;text-align:center;font-size:20pt;line-height:1.15;max-width:175mm}
+  #print .qr-subtitle{margin:0;text-align:center;font-size:12pt;line-height:1.2}
   #print .qr-code{text-align:center;display:flex;align-items:center;justify-content:center}
-  #print .qr-code .qr-image svg{width:112mm;height:112mm;display:block}
+  #print .qr-code .qr-image svg{width:82mm;height:82mm;display:block}
 }
 .heading .pick{width:auto;min-width:118px}
 .shortai{display:none}
