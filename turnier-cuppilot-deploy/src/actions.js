@@ -262,20 +262,13 @@ function qrCodeMarkup(url){
 function printQrSheet(){
   const url=new URL(urlFor(t.id),location.origin).href
   const header=brandSource(t.header)
-  const results=t.games.filter(m=>m.status===2).sort((a,b)=>b.slot-a.slot||b.id-a.id).slice(0,8).map(m=>{
-    const [a,b]=sides(t,m)
-    return '<tr><td>'+when(t,m.slot)+'</td><td>'+(a==null?'—':esc(t.teams[a]))+' : '+(b==null?'—':esc(t.teams[b]))+'</td><td>'+m.score[0]+':'+m.score[1]+'</td></tr>'
-  }).join('')
-  const ranking=endRanking().map(r=>'<tr><td>'+r.place+'</td><td>'+(r.team==null?'—':esc(t.teams[r.team]))+'</td><td>'+(r.note?esc(r.note):'—')+'</td></tr>').join('')
   const sponsors=(t.sponsors||[]).filter(s=>typeof s?.name==='string'&&s.name.trim()).slice(0,8).map(s=>{
     const logo=brandSource(s.logo)
     return '<span class="qr-sponsor">'+(logo?'<img alt="" src="'+esc(logo)+'">':'')+'<b>'+esc(s.name.trim())+'</b></span>'
   }).join('')
   $('#print').innerHTML='<article class="qr-sheet">'+
-    '<header class="qr-header'+(header?' has-cover':'')+'"'+(header?' style="background-image:url(&quot;'+esc(header)+'&quot;)"':'')+'><h1>'+esc(t.name)+'</h1><p>'+shortDate(t.date)+' · '+esc(addressOf(t)||t.place||'Turnier')+'</p></header>'+
-    '<section class="qr-summary"><h2>Ergebnisse</h2><table class="qr-table"><thead><tr><th>Zeit</th><th>Spiel</th><th>Ergebnis</th></tr></thead><tbody>'+(results||'<tr><td colspan="3">Noch keine Ergebnisse</td></tr>')+'</tbody></table></section>'+
-    '<section class="qr-summary"><h2>Tabelle</h2><table class="qr-table"><thead><tr><th>Platz</th><th>Team</th><th>Hinweis</th></tr></thead><tbody>'+ranking+'</tbody></table></section>'+
-    '<section class="qr-code"><h2>Live-Turnier öffnen</h2><div class="qr-image">'+qrCodeMarkup(url)+'</div><p>'+esc(url)+'</p></section>'+
+    '<header class="qr-header'+(header?' has-cover':'')+'"'+(header?' style="background-image:url(&quot;'+esc(header)+'&quot;)"':'')+'><h1>'+esc(t.name)+'</h1></header>'+
+    '<section class="qr-code"><div class="qr-image">'+qrCodeMarkup(url)+'</div><p>'+esc(url)+'</p></section>'+
     '<footer class="qr-sponsors"><h3>Sponsoren</h3>'+(sponsors||'<span class="qr-sponsor"><b>Keine Sponsoren hinterlegt</b></span>')+'</footer>'+
   '</article>'
   close();window.print()
