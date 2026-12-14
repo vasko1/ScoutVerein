@@ -10,6 +10,8 @@ function accountPanel(){
   show('Mein Konto','UserRound','<div class="summary"><h3>'+esc(user.name)+'</h3><p class="factorActive">'+icon('ShieldCheck',17)+'Zwei-Faktor-Anmeldung aktiv</p></div>'+
     menu('mine','FolderOpen','Meine Turniere','Private und öffentliche Turniere verwalten')+
     menu('import','Upload','Sicherung importieren','Als privates Turnier speichern')+localOffer()+
+    menu('payments','Trophy','Abos & Spenden','PayPal-Abo verwalten oder freiwillig spenden')+
+    (user.admin?menu('admin','ShieldCheck','Administration','Benutzer, Turniere, Abos und Spenden verwalten'):'')+
     menu('auth-password','LockKeyhole','Passwort ändern')+
     menu('auth-replace','ShieldCheck','Authenticator neu einrichten','Neues Gerät verbinden und Ersatzcodes erneuern')+
     menu('help','CircleHelp','Hilfe & Daten')+
@@ -47,16 +49,22 @@ const authSwitch=(text,a,label)=>'<p class="authSwitch">'+text+' '+btn(a,'',labe
 function credentials(register){
   const intro=register?'Ein Konto für alle deine Turniere. Halte eine Authenticator-App auf deinem Smartphone bereit.':
     (authIntent==='new'||authIntent==='ai'||authIntent==='useDemo'?'Melde dich an, um dein Turnier zu erstellen.':'Melde dich an, um deine Turniere zu verwalten.')
-  authPage(register?'Konto erstellen':'Bei CupPilot anmelden','UserRound','<p>'+intro+'</p>'+
+  authPage(register?tr('createAccount','Konto erstellen'):tr('signIn','Bei CupPilot anmelden'),'UserRound','<p>'+intro+'</p>'+
     '<label>Benutzername<input name="name" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required value="'+esc(authName)+'" placeholder="z. B. Sportverein_Wien">'+(register?'<small>3–32 Zeichen. Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich.</small>':'')+'</label>'+
-    passField('Passwort','password',register)+(register?passField('Passwort wiederholen','repeat',true):'')+
+    (register?'<label>'+tr('email','E-Mail-Adresse')+'<input type="email" name="email" autocomplete="email" maxlength="254" required></label>'+
+      '<label>'+tr('fullName','Vollständiger Name')+'<input name="fullName" autocomplete="name" maxlength="120" required></label>'+
+      '<label>'+tr('streetAddress','Straße und Hausnummer')+'<input name="street" autocomplete="street-address" maxlength="160" required></label>'+
+      '<div class="formgrid"><label>'+tr('postalCode','Postleitzahl')+'<input name="postalCode" autocomplete="postal-code" maxlength="20" required></label><label>'+tr('city','Ort')+'<input name="city" autocomplete="address-level2" maxlength="100" required></label></div>'+
+      '<label>Land<input name="country" autocomplete="country-name" maxlength="100" required></label>':'')+
+    passField(tr('password','Passwort'),'password',register)+(register?passField(tr('repeatPassword','Passwort wiederholen'),'repeat',true):'')+
     '<div class="authHint">'+icon('ShieldCheck',19)+(register?'Im nächsten Schritt richtest du den zweiten Faktor ein.':'Nach dem Passwort brauchst du einen App- oder Ersatzcode.')+'</div>',
-    register?'Authenticator einrichten':'Weiter',async ({name,password,repeat})=>{
+    register?'Authenticator einrichten':tr('continue','Weiter'),async values=>{
+      const {name,password,repeat}=values
       authName=name.trim()
       if(register&&password!==repeat)throw Error('Die Passwörter stimmen nicht überein.')
-      const result=await request('auth/'+(register?'register':'login'),'POST',{name:authName,password})
+      const result=await request('auth/'+(register?'register':'login'),'POST',{...values,name:authName,locale:currentLocale()})
       verifyPanel(result,register?'register':'login')
-    },register?authSwitch('Bereits registriert?','auth-login','Anmelden'):authSwitch('Neu bei CupPilot?','auth-register','Konto erstellen'))
+    },    register?authSwitch('Bereits registriert?','auth-login',tr('signIn','Anmelden')):authSwitch('Neu bei CupPilot?','auth-register',tr('createAccount','Konto erstellen')))
 }
 function verifyPanel(result,kind,backup=false){
   const setup=!!result.setup
@@ -80,6 +88,10 @@ function verifyPanel(result,kind,backup=false){
     authSwitch('',backup?'auth-code':'auth-backup',backup?'App-Code nutzen':'Stattdessen Ersatzcode nutzen')+authSwitch('','auth-login','Zurück zur Anmeldung')
   authPage(setup?'Authenticator verbinden':'Anmeldung bestätigen','ShieldCheck',body,setup?'Code bestätigen':'Anmelden',async ({code})=>{
     const verified=await request('auth/verify','POST',{code})
+    if(verified.emailPending){
+      user=null;accountReady=false
+      return backupPanel(verified.codes,verified.email)
+    }
     user=verified.user
     accountReady=true
     if(verified.codes)return backupPanel(verified.codes)
@@ -91,11 +103,12 @@ function verifyPanel(result,kind,backup=false){
     finishAuth()
   },back)
 }
-function backupPanel(codes){
-  show('Ersatzcodes sichern','ShieldCheck','<p>Dein zweiter Faktor ist aktiv. Mit deinem Passwort und einem dieser Codes kannst du dich auch ohne Smartphone anmelden.</p>'+
+function backupPanel(codes,email=''){
+  show('Ersatzcodes sichern','ShieldCheck',(email?'<div class="hint">'+icon('Mail',19)+'<span>Bestätigungs-E-Mail wurde an <b>'+esc(email)+'</b> gesendet. Klicke auf den Link, bevor du dich anmeldest.</span></div>':'')+
+    '<p>Dein zweiter Faktor ist aktiv. Mit deinem Passwort und einem dieser Codes kannst du dich auch ohne Smartphone anmelden.</p>'+
     '<div class="codeGrid">'+codes.map(code=>'<code>'+esc(code)+'</code>').join('')+'</div>'+
     '<p>Jeder Code gilt einmal. Speichere die Liste jetzt an einem sicheren Ort. Sie wird nur hier angezeigt.</p>',
-    btn('auth-save','Download','Herunterladen')+btn('auth-done','Check','Gesichert','btn primary'),'authDialog keepCodes wide')
+    btn('auth-save','Download','Herunterladen')+btn(email?'auth-login':'auth-done','Check',email?'Zur Anmeldung':'Gesichert','btn primary'),'authDialog keepCodes wide')
 }
 function finishAuth(){
   const url=authIntent==='useDemo'&&t?urlFor(t.id)+'&start=useDemo':
@@ -130,7 +143,7 @@ async function authAction(a){
     case 'auth-password':return changeSecurity(false)
     case 'auth-save':{
       const codes=$$('.codeGrid code').map(el=>el.textContent)
-      const blob=new Blob(['CupPilot · Ersatzcodes für '+user.name+'\n\n'+codes.join('\n')+'\n\nJeder Code gilt einmal. Getrennt vom Passwort aufbewahren.'],{type:'text/plain;charset=utf-8'})
+      const blob=new Blob(['CupPilot · Ersatzcodes für '+(user?.name||authName)+'\n\n'+codes.join('\n')+'\n\nJeder Code gilt einmal. Getrennt vom Passwort aufbewahren.'],{type:'text/plain;charset=utf-8'})
       const link=document.createElement('a')
       link.href=URL.createObjectURL(blob)
       link.download='CupPilot-Ersatzcodes.txt'

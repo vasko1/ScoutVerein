@@ -47,13 +47,14 @@ def test_server():
         raise RuntimeError("PHP-CLI fehlt. Setze PHP_BIN auf die PHP-Datei.")
     with tempfile.TemporaryDirectory(prefix="cuppilot-test-") as tmp:
         base = Path(tmp)
-        data, public = base / "data", base / "public"
+        data, public = base / "data", base
         data.mkdir(mode=0o700)
-        public.mkdir()
-        shutil.copyfile(ROOT / "public" / "index.php", public / "index.php")
+        shutil.copyfile(ROOT / "index.php", public / "index.php")
         shutil.copytree(ROOT / "app", base / "app")
+        mail = base / "mail"
+        mail.mkdir(mode=0o700)
         # Die Kopie trennt auch einen möglichen Speicher-Fallback von der Installation.
-        env = dict(os.environ, CUPPILOT_DATA_DIR=str(data), CUPPILOT_HTTPS="0", TMPDIR=tmp)
+        env = dict(os.environ, CUPPILOT_DATA_DIR=str(data), CUPPILOT_TEST_MAIL_DIR=str(mail), CUPPILOT_HTTPS="0", TMPDIR=tmp)
         env.pop("PHP_CLI_SERVER_WORKERS", None)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -173,13 +174,17 @@ def register(client, login):
     step = int(time.time()) // 30
     code = totp(config["setup"], step)
     result = client.verify(code)
-    check(client.csrf != original and result["user"] == {"name": login["name"]}, "Registrierung")
+    check(client.csrf != original and result["emailPending"] and result["email"] == login["email"], "E-Mail-Registrierung")
     check(len(set(result["codes"])) == 8, "Ersatzcodes")
+    confirmed = client.call("auth/email", {"token": result["verificationToken"]})
+    check(confirmed["verified"] and confirmed["user"]["name"] == login["name"], "E-Mail bestätigt und Konto angemeldet")
     return config["setup"], step, code, result["codes"][0]
 
 
 def accounts(url):
-    login = {"name": "TestÄpfel", "password": secrets.token_hex(18)}
+    login = {"name": "TestÄpfel", "password": secrets.token_hex(18), "email": "test@example.test",
+             "fullName": "Test Benutzer", "street": "Teststraße 1", "postalCode": "1010",
+             "city": "Wien", "country": "Österreich", "locale": "de"}
     owner, other, guest = (Client(url) for _ in range(3))
     guest.call("auth/register", login, status=403, headers={"X-CSRF-Token": ""})
     guest.call("auth/login", login, status=403, headers={"Origin": "https://example.invalid"})
@@ -218,7 +223,9 @@ def accounts(url):
     second.call("auth/login", login, status=422)
     second.call("auth/login", {**login, "password": newpass})
     check(second.verify(replacement["codes"][0])["recovered"], "Ersatzcode nach Gerätewechsel")
-    register(other, {"name": "TestBirnen", "password": secrets.token_hex(18)})
+    register(other, {"name": "TestBirnen", "password": secrets.token_hex(18), "email": "other@example.test",
+                     "fullName": "Andere Benutzerin", "street": "Testweg 2", "postalCode": "1020",
+                     "city": "Wien", "country": "Österreich", "locale": "de"})
     check(guest.call("session")["user"] is None, "Isolation der Gastsitzung")
     return second, other, guest
 

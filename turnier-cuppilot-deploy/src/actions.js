@@ -205,6 +205,21 @@ function changeGame(action){
   if(changed.length||reset)return ask(reset?'Spiel zurücksetzen?':'Ergebnis ändern?',(reset?'Der Spielstand und die Uhr werden zurückgesetzt. ':'')+(changed.length?'Dadurch ändern sich die Teams in '+changed.length+' Folgespiel(en). Deren Ergebnisse werden ebenfalls zurückgesetzt.':''),reset?'Zurücksetzen':'Änderung übernehmen',fn,'match:'+m.id);
   fn()
 }
+function startSelectedGames(){
+  const ids=[...selectedGames].filter(id=>t.games[id]?.status===0)
+  if(!ids.length)return error('Wähle mindestens ein geplantes Spiel aus.')
+  const v=structuredClone(t),fields=new Set(),teams=new Set(),now=Date.now()
+  for(const m of v.games)if(m.status===1){fields.add(m.field);sides(v,m).forEach(i=>teams.add(i))}
+  for(const id of ids){
+    const m=v.games[id],participants=sides(v,m),reason=blocked(v,m)
+    if(reason)return error('Spiel '+(id+1)+': '+reason)
+    if(fields.has(m.field)||participants.some(i=>teams.has(i)))return error('Spiel '+(id+1)+' belegt einen bereits laufenden Platz oder ein laufendes Team.')
+    fields.add(m.field);participants.forEach(i=>teams.add(i))
+  }
+  ids.forEach(id=>Object.assign(v.games[id],{status:1,start:now,score:[0,0],elapsed:0}))
+  selectedGames.clear()
+  updateItem(v,ids.length===1?'Spiel gestartet':ids.length+' Spiele gleichzeitig gestartet')
+}
 function download(data,type,ext){
   const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
   a.href=u;a.download=t.name.replace(/[^\p{L}\d_-]+/gu,'-')+'-'+ext;
@@ -286,7 +301,18 @@ function bindActions(e){
 
     case 'tab':go(key);break;
     case 'clear':filters={};render();break;
+    case 'bulk-clear':selectedGames.clear();render();break;
+    case 'bulk-start':startSelectedGames();break;
     case 'settings':settings();break;
+    case 'admin':adminPanel();break;
+    case 'payments':paymentsPanel();break;
+    case 'admin-role':adminUser(+key,'role');break;
+    case 'admin-disable':adminUser(+key,'disable');break;
+    case 'admin-publish':adminCup(key,false);break;
+    case 'admin-cup-delete':ask('Turnier löschen?','Das Turnier wird dauerhaft aus der Datenbank entfernt.','Löschen',()=>adminCup(key,true),'admin');break;
+    case 'admin-plan-new':planForm();break;
+    case 'admin-plan':planForm(key);break;
+    case 'admin-plan-delete':ask('Abo-Paket löschen?','Das Paket wird entfernt. Bestehende PayPal-Abos bleiben bei PayPal bestehen.','Löschen',async()=>{try{await request('admin/plans/'+key,'DELETE',{});await adminPanel()}catch(err){error(err.message)}},'admin');break;
     case 'help':help();break;
     case 'share':share();break;
     case 'snapshot':saveCopy(true);break;
@@ -342,6 +368,7 @@ function bindActions(e){
     }
     case 'team':go('games');filters.team=key;render();break;
     case 'match':gameEditor(k);break;
+    case 'subscribe':subscribe(key);break;
     case 'add':case 'subtract':{
       const el=$('#score'+k);el.value=clamp(Math.round(+el.value)+(a==='add'?1:-1),0,999);break
     }
@@ -354,7 +381,19 @@ function bindActions(e){
   }
 }
 document.addEventListener('click',bindActions);
+document.addEventListener('click',e=>{if(e.target.closest('[data-bulk-game]'))e.stopPropagation()},true);
 document.addEventListener('change',e=>{
+  if(e.target.matches('[data-locale]')){
+    localStorage.setItem('cuppilot.locale',e.target.value)
+    document.documentElement.lang=e.target.value
+    location.reload()
+    return
+  }
+  if(e.target.matches('[data-bulk-game]')){
+    const id=+e.target.dataset.bulkGame
+    if(e.target.checked)selectedGames.add(id);else selectedGames.delete(id)
+    render();return
+  }
   const f=e.target.dataset.filter;if(!f)return;
   if(f==='group')group=e.target.value;else filters[f]=e.target.value;
   render();$('[data-filter="'+f+'"]')?.focus({preventScroll:true})

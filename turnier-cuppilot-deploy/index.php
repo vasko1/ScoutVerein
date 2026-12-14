@@ -13,9 +13,13 @@ if (PHP_VERSION_ID<80200 || !class_exists('SQLite3') || !extension_loaded('gd')|
 }
 $root=__DIR__;
 require_once $root.'/app/bootstrap.php';
+require_once $root.'/app/config.php';
+require_once $root.'/app/mail.php';
 require_once $root.'/app/auth.php';
 require_once $root.'/app/media.php';
 require_once $root.'/app/rules.php';
+require_once $root.'/app/admin.php';
+require_once $root.'/app/payments.php';
 require_once $root.'/app/tournaments.php';
 securityHeaders();
 
@@ -25,7 +29,7 @@ function shellPage(string $root): never {
     $css=$read('style.css')."\n".$read('directory.css')."\n".$read('account.css')."\n".$read('branding.css');
     $css=str_replace(['stadion.jpg','inter.woff2'],['data:image/jpeg;base64,'.base64_encode($read('stadion.jpg')),
         'data:font/woff2;base64,'.base64_encode($read('inter.woff2'))],$css);
-    $parts=['qr','icons','crests','plan-model','engine','shared','ui','directory','account','branding','actions'];
+    $parts=['locales','qr','icons','crests','plan-model','engine','shared','i18n','ui','directory','account','admin','payments','branding','actions'];
     $js=implode("\n;\n",array_map(static fn($f)=>$read($f.'.js'),$parts));
     $nonce=base64_encode(random_bytes(18));
     $html=strtr($read('index.html'),[
@@ -51,13 +55,28 @@ try {
         if (isset($_GET['media'])) serveImage($db,$user,inputText($_GET['media']));
         if ($api==='session') sendJson(sessionInfo($user));
         if ($api==='mine'||$api==='cups') sendJson(directoryResults($db,$user,$api==='mine'));
+        if ($api==='payments/catalog') sendJson(paymentCatalog($db,$user));
+        if (str_starts_with($api,'admin/plans')) {
+            requireAdmin($user);sendJson(['items'=>subscriptionPlans($db,false,true)]);
+        }
+        if (str_starts_with($api,'admin/')) sendJson(adminOperation($db,$user,substr($api,6),$method));
         if (preg_match('~^cups/([a-f0-9]{32})$~D',$api,$matches)) sendJson($db->atomic(fn()=>cupDetail($db,$matches[1],$user),true));
         reject('Nicht gefunden.',404);
     }
+    if ($method==='POST'&&$api==='payments/webhook') sendJson(handlePaypalWebhook($db));
     checkWrite();
     if ($api==='media'&&$method==='POST') sendJson(uploadImage($db,requireUser($user)),201);
     $data=jsonBody();
     if ($method==='POST'&&str_starts_with($api,'auth/')) sendJson(authOperation($db,$user,substr($api,5),$data));
+    if (str_starts_with($api,'admin/plans')) {
+        requireAdmin($user);sendJson(planOperation($db,trim(substr($api,11),'/'),$method,$data));
+    }
+    if (str_starts_with($api,'admin/')) sendJson(adminOperation($db,$user,substr($api,6),$method,$data));
+    if ($api==='payments/donation'&&$method==='POST') sendJson(createDonation($db,$user,$data),201);
+    if ($api==='payments/donation/capture'&&$method==='POST') sendJson(captureDonation($db,$data));
+    if ($api==='payments/subscription'&&$method==='POST') {
+        requireUser($user);sendJson(createSubscription($db,$user,$data),201);
+    }
     if (preg_match('~^cups(?:/([a-f0-9]{32}))?$~D',$api,$matches))
         sendJson(saveTournament($db,$user,$method,$matches[1]??null,$data),$method==='POST'?201:200);
     reject('Nicht gefunden.',404);

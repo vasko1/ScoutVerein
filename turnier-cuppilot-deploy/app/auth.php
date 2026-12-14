@@ -52,19 +52,22 @@ function limitAttempts(CupStore $db,string $bucket,int $limit,int $period=600): 
 }
 function userInSession(CupStore $db): ?array {
     if (empty($_SESSION['uid'])) return null;
-    $u=$db->one('SELECT id,name,auth_version FROM users WHERE id=?',[$_SESSION['uid']]);
-    if (!$u || $u['auth_version']!==$_SESSION['version']) {resetSession();return null;}
+    $u=$db->one('SELECT id,name,email,full_name,street,postal_code,city,country,locale,email_verified,role,disabled,auth_version FROM users WHERE id=?',[$_SESSION['uid']]);
+    if (!$u || $u['auth_version']!==$_SESSION['version'] || (int)$u['disabled']) {resetSession();return null;}
     return $u;
 }
 function sessionInfo(?array $user): array {
-    return ['user'=>$user?['name'=>$user['name']]:null,'csrf'=>$_SESSION['csrf']];
+    return ['user'=>$user?[
+        'id'=>$user['id'],'name'=>$user['name'],'email'=>$user['email'],'fullName'=>$user['full_name'],
+        'locale'=>$user['locale'],'role'=>$user['role'],'admin'=>$user['role']==='admin'
+    ]:null,'csrf'=>$_SESSION['csrf']];
 }
 function requireUser(?array $u): int {
     if (!$u) reject('Bitte melde dich an.',401);
     return $u['id'];
 }
 function signIn(CupStore $db,int $uid,int $version,?int $lastFactor=null): array {
-    $u=$db->one('SELECT id,name,auth_version FROM users WHERE id=? AND auth_version=?',[$uid,$version]);
+    $u=$db->one('SELECT id,name,email,full_name,street,postal_code,city,country,locale,email_verified,role,disabled,auth_version FROM users WHERE id=? AND auth_version=?',[$uid,$version]);
     if (!$u) reject('Bitte melde dich erneut an.',401);
     resetSession();
     $_SESSION['uid']=$uid;$_SESSION['version']=$u['auth_version'];
@@ -96,6 +99,24 @@ function replaceCodes(CupStore $db,int $id): array {
         $list[]=implode('-',str_split($s,5));
     }
     return $list;
+}
+function localeValue(mixed $value): string {
+    $value=inputText($value);
+    $allowed=['bg','cs','da','de','el','en','es','et','fi','fr','ga','hr','hu','it','lt','lv','mt','nl','pl','pt','ro','sk','sl','sv','sq','bs','sr','mk','cnr','tr'];
+    return in_array($value,$allowed,true)?$value:'de';
+}
+function profileValue(array $data): array {
+    $email=mb_strtolower(trim(inputText($data['email']??null)),'UTF-8');
+    $fullName=trim(inputText($data['fullName']??null));
+    $street=trim(inputText($data['street']??null));
+    $postal=trim(inputText($data['postalCode']??null));
+    $city=trim(inputText($data['city']??null));
+    $country=trim(inputText($data['country']??null));
+    if (strlen($email)>254||!filter_var($email,FILTER_VALIDATE_EMAIL)) reject('Bitte gib eine gültige E-Mail-Adresse ein.');
+    foreach ([[$fullName,120,'Name'],[$street,160,'Adresse'],[$postal,20,'Postleitzahl'],[$city,100,'Ort'],[$country,100,'Land']] as [$value,$max,$label]) {
+        if ($value===''||mb_strlen($value)>$max||preg_match('/[\x00-\x1f\x7f]/',$value)) reject("Bitte prüfe das Feld $label.");
+    }
+    return [$email,$fullName,$street,$postal,$city,$country,localeValue($data['locale']??'de')];
 }
 function initiateFactor(array $p): array {
     $secret=random_bytes(20);$p['secret']=wrapSecret($secret,$p['login']);$p['expires']=time()+600;
@@ -133,8 +154,10 @@ function verifyFactor(CupStore $db,?array $user,string $input): array {
     [$id,$codes]=$db->atomic(function () use ($db,$pending,$user,$step) {
         $wrapped=$pending['secret'];
         if ($pending['kind']==='create' && !$user) {
-            if (!$db->run('INSERT OR IGNORE INTO users (name,login,pw_hash,factor,last_step,created_at) VALUES(?,?,?,?,?,?)',
-                [$pending['name'],$pending['login'],$pending['pw_hash'],$wrapped,$step,time()])) reject('Dieser Benutzername ist bereits vergeben.',409);
+            $role=$db->one('SELECT id FROM users LIMIT 1')?'user':'admin';
+            if (!$db->run('INSERT OR IGNORE INTO users (name,login,email,full_name,street,postal_code,city,country,locale,email_verified,role,pw_hash,factor,last_step,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                [$pending['name'],$pending['login'],$pending['email'],$pending['full_name'],$pending['street'],$pending['postal_code'],$pending['city'],$pending['country'],$pending['locale'],0,$role,$pending['pw_hash'],$wrapped,$step,time()]))
+                reject('Dieser Benutzername oder diese E-Mail-Adresse ist bereits vergeben.',409);
             $id=$db->lastInsertRowID();
         } elseif ($pending['kind']==='replace' && $user && $pending['id']===$user['id']) {
             $id=$user['id'];
@@ -143,11 +166,38 @@ function verifyFactor(CupStore $db,?array $user,string $input): array {
         } else reject('Bitte beginne erneut.',410);
         return [$id,replaceCodes($db,$id)];
     });
-    return signIn($db,$id,$pending['kind']==='create'?1:$pending['version']+1)+['codes'=>$codes];
+    if ($pending['kind']==='create') {
+        $testToken=null;
+        try { $testToken=sendVerificationMail($db,$id,$pending['email'],$pending['full_name'],$pending['locale']); }
+        catch (Throwable) {
+            $db->run('DELETE FROM users WHERE id=?',[$id]);
+            reject('Das Konto konnte nicht angelegt werden, weil die Bestätigungs-E-Mail nicht gesendet werden konnte. Prüfe die SMTP-Konfiguration.',503);
+        }
+        resetSession();
+        $_SESSION['verification_user']=[$id,1];
+        return ['emailPending'=>true,'email'=>$pending['email'],'codes'=>$codes,'csrf'=>$_SESSION['csrf']]+($testToken?['verificationToken'=>$testToken]:[]);
+    }
+    return signIn($db,$id,$pending['version']+1)+['codes'=>$codes];
 }
 function authOperation(CupStore $db,?array $user,string $kind,array $data): array {
     $ip=$_SERVER['REMOTE_ADDR'];
     if ($kind==='logout') {resetSession();return sessionInfo(null);}
+    if ($kind==='email') {
+        $raw=inputText($data['token']??null);
+        if (!preg_match('/^[a-f0-9]{64}$/D',$raw)) reject('Der Bestätigungslink ist ungültig.',422);
+        $record=$db->one('SELECT v.user_id FROM email_verifications v JOIN users u ON u.id=v.user_id WHERE v.token_hash=? AND v.expires_at>=?',
+            [hash('sha256',$raw),time()]);
+        if (!$record) reject('Der Bestätigungslink ist ungültig oder abgelaufen.',422);
+        $db->atomic(function() use ($db,$record,$raw) {
+            $db->run('UPDATE users SET email_verified=1 WHERE id=?',[$record['user_id']]);
+            $db->run('DELETE FROM email_verifications WHERE token_hash=?',[hash('sha256',$raw)]);
+        });
+        $verified=['verified'=>true];
+        $pending=$_SESSION['verification_user']??null;
+        unset($_SESSION['verification_user']);
+        if (!$user&&is_array($pending)&&$pending[0]===$record['user_id']) $verified+=signIn($db,$record['user_id'],(int)$pending[1]);
+        return $verified;
+    }
     if ($kind==='verify') return verifyFactor($db,$user,inputText($data['code']??null));
     unset($_SESSION['challenge']);
     $password=inputText($data['password']??null);
@@ -171,20 +221,25 @@ function authOperation(CupStore $db,?array $user,string $kind,array $data): arra
     $login=mb_strtolower($name,'UTF-8');
     limitAttempts($db,'sign|'.$ip,40);
     if (!preg_match('/^[\p{L}0-9][\p{L}0-9._-]{2,31}$/uD',$name))
-        reject('Nutze 3–32 Buchstaben oder Ziffern. Punkt, Bindestrich und Unterstrich sind im Namen erlaubt.');
+        reject('Der Benutzername braucht 3–32 Zeichen, muss mit Buchstabe oder Ziffer beginnen und darf keine Leerzeichen oder @ enthalten. Erlaubt sind Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich.');
     limitAttempts($db,'password|'.$login.'|'.$ip,10);
     $u=$db->one('SELECT * FROM users WHERE login=?',[$login]);
     if ($kind==='register') {
+        $pwHash=passwordValue($password);
+        if (!smtpConfigured()) reject('Die E-Mail-Bestätigung ist auf diesem Server noch nicht eingerichtet. Bitte kontaktiere den Administrator.',503);
         limitAttempts($db,'register|'.$ip,12,3600);
-        if ($u) reject('Dieser Benutzername ist bereits vergeben.',409);
-        return initiateFactor(['kind'=>'create','name'=>$name,'login'=>$login,'pw_hash'=>passwordValue($password)]);
+        [$email,$fullName,$street,$postal,$city,$country,$locale]=profileValue($data);
+        if ($u||$db->one('SELECT id FROM users WHERE email=?',[$email])) reject('Dieser Benutzername oder diese E-Mail-Adresse ist bereits vergeben.',409);
+        return initiateFactor(['kind'=>'create','name'=>$name,'login'=>$login,'pw_hash'=>$pwHash,'email'=>$email,
+            'full_name'=>$fullName,'street'=>$street,'postal_code'=>$postal,'city'=>$city,'country'=>$country,'locale'=>$locale]);
     }
     limitAttempts($db,'signin-account|'.$login,30);
     if (!$u) {
         // Run a password hash even for an unknown account.
         passwordValue(token(16));reject('Benutzername oder Passwort ist falsch.',422);
     }
-    if (!passwordOk($password,$u['pw_hash'])) reject('Benutzername oder Passwort ist falsch.',422);
+    if (!passwordOk($password,$u['pw_hash']) || (int)$u['disabled']) reject('Benutzername oder Passwort ist falsch.',422);
+    if (!(int)$u['email_verified']) reject('Bitte bestätige zuerst deine E-Mail-Adresse.',403);
     $_SESSION['challenge']=['kind'=>'login','login'=>$login,'id'=>$u['id'],'version'=>$u['auth_version'],'expires'=>time()+300];
     return ['challenge'=>true];
 }

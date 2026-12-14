@@ -30,3 +30,4 @@
   .hero:has([data-do="brand-open"]) {padding-top:19px}
   .hero-actions [data-do="brand-open"]{display:none}
 }
+.adminmetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.adminmetric{padding:14px}.adminmetric small,.adminmetric strong{display:block}.adminmetric strong{font-size:1.6rem;margin-top:3px}.adminTable{overflow-x:auto}.adminTable table{width:100%;border-collapse:collapse}.adminTable td{padding:10px 8px;border-bottom:1px solid #e8eaf1;vertical-align:middle}.adminTable td small{display:block;color:#667085;margin-top:3px}.adminDialog details{margin-top:14px}.paymentplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.paymentplan,.donationform{padding:18px;display:flex;flex-direction:column;gap:9px}.paymentplan h3{margin:0}.paymentplan strong{font-size:1.45rem}.donationform{margin-top:16px}.donationform label{display:flex;flex-direction:column;gap:5px}

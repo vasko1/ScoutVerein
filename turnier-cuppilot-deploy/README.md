@@ -2,6 +2,14 @@
 
 CupPilot verwaltet Turniere, Teams, Spielpläne, Tabellen, Ergebnisse, Titelbilder und Sponsoren. Wer zuschaut, kann veröffentlichte Turniere ohne Anmeldung nach Ort, PLZ, Name, Sportart und Status filtern. Die Anwendung zeigt Beispiele, bis jemand das erste Turnier veröffentlicht.
 
+## Mehrsprachige Konten und Verwaltung
+
+- Das Sprachmenü enthält 24 EU-Amtssprachen sowie Bosnisch, Albanisch, Serbisch, Montenegrinisch, Mazedonisch und Türkisch. Die gewählte Sprache wird im Browser und Konto gespeichert.
+- Bei einer neuen Registrierung werden Benutzername, E-Mail, vollständiger Name und Adresse erfasst. Die Anmeldung wird erst nach Klick auf den E-Mail-Bestätigungslink aktiviert.
+- Der erste Benutzer einer neuen Installation erhält die Administratorrolle. Bestehende Installationen erhalten beim Datenbank-Update die Rolle für das älteste Konto. Weitere Administratoren lassen sich nur im Adminbereich ernennen.
+- Im Spielplan können mehrere kompatible, geplante Spiele gleichzeitig markiert und gestartet werden.
+- Der Adminbereich zeigt Benutzer, Turniere und Zahlungen. Benutzer können gesperrt/aktiviert werden, Turniere veröffentlicht/privat gestellt oder gelöscht, und Abo-Pakete verwaltet werden.
+
 ## Turniermodi
 
 - **Gruppen + Finale:** Gruppenspiele, danach K.-o.-Runde mit wählbarem Einstieg von Finale bis Achtelfinale.
@@ -20,6 +28,33 @@ Für **Gewinner-/Verlierergruppe** wird eine durch vier teilbare Teamzahl benöt
 4. Öffne deine HTTPS-Adresse. Beim ersten Laden richtet CupPilot die SQLite-Datenbank und den Schlüssel ein. Lege unter **Anmelden → Konto erstellen** dein erstes Konto an.
 
 **Voraussetzungen** sind PHP ab 8.2, SQLite3 mit SQLite ab 3.25, Sessions, OpenSSL, mbstring und GD mit JPEG und PNG. Aktiviere Datei-Uploads. Empfohlen sind mindestens 128 MB PHP-Speicher, 4 MB je Upload und 8 MB für POST-Daten. Erlaube GET, POST, PUT und DELETE an `index.php`. Verwende synchronisierte Serverzeit und einen aktuellen Browser mit JavaScript und Cookies.
+
+### SMTP für Registrierung
+
+Setze diese Variablen im Hosting-Panel oder in der PHP-/Apache-Konfiguration:
+
+```text
+CUPPILOT_PUBLIC_URL=https://deine-domain.at/turnier
+CUPPILOT_SMTP_HOST=smtp.dein-hoster.at
+CUPPILOT_SMTP_PORT=587
+CUPPILOT_SMTP_ENCRYPTION=tls
+CUPPILOT_SMTP_USER=mailbox@deine-domain.at
+CUPPILOT_SMTP_PASSWORD=DEIN-SMTP-PASSWORT
+CUPPILOT_SMTP_FROM=mailbox@deine-domain.at
+```
+
+Ohne funktionierende SMTP-Verbindung wird keine neue Registrierung angelegt. Niemals SMTP- oder PayPal-Passwörter in JavaScript oder das Repository schreiben.
+
+### PayPal-Abos und Spenden
+
+```text
+CUPPILOT_PAYPAL_ENV=sandbox
+CUPPILOT_PAYPAL_CLIENT_ID=DEINE-PAYPAL-CLIENT-ID
+CUPPILOT_PAYPAL_SECRET=DEIN-PAYPAL-CLIENT-GEHEIMNIS
+CUPPILOT_PAYPAL_WEBHOOK_ID=DEINE-PAYPAL-WEBHOOK-ID
+```
+
+Für den Live-Betrieb ist `CUPPILOT_PAYPAL_ENV=live` zu verwenden. Erstelle im PayPal-Dashboard ein wiederkehrendes Produkt/Plan und trage die PayPal-Plan-ID im Adminbereich beim Abo-Paket ein. Webhook-Ziel ist `https://deine-domain.at/turnier/index.php?api=payments%2Fwebhook`. Aktiviere mindestens Abonnementereignisse und erfolgreiche Zahlungserfassungen. Die serverseitige PayPal-Signaturprüfung lehnt ungültige Webhooks ab.
 
 Das Paket kommt ohne Composer, Node-Server, Mailserver und externen KI-Schlüssel aus. Alle Schriften, Icons und der QR-Generator liegen lokal vor. Die PHP-Ausgabe hat eine eigene Benutzer- und Turnierdatenbank. Vorhandene Turniere aus einer früheren Ausgabe lassen sich einzeln über den JSON-Export und **Mein Konto → Sicherung importieren** übernehmen. Neue Kopien sind privat.
 

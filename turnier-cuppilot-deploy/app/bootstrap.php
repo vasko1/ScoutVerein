@@ -124,10 +124,37 @@ final class CupStore extends SQLite3 {
         $this->enableExceptions(true);
         $this->busyTimeout(6000);
         $this->exec('PRAGMA foreign_keys=ON');
-        if ((int)$this->querySingle('PRAGMA user_version')===0) {
+        $version=(int)$this->querySingle('PRAGMA user_version');
+        if ($version===0) {
             $this->exec('PRAGMA journal_mode=WAL');
             $this->atomic(fn()=> $this->exec(file_get_contents(__DIR__.'/schema.sql')));
+        } elseif ($version<2) {
+            $this->exec('PRAGMA journal_mode=WAL');
+            $this->atomic(fn()=> $this->migrateV2());
         }
+    }
+    private function migrateV2(): void {
+        $columns=[];
+        foreach ($this->rows("PRAGMA table_info(users)") as $row) $columns[$row['name']]=true;
+        $add=[
+            'email'=>"TEXT NOT NULL DEFAULT ''",'full_name'=>"TEXT NOT NULL DEFAULT ''",
+            'street'=>"TEXT NOT NULL DEFAULT ''",'postal_code'=>"TEXT NOT NULL DEFAULT ''",
+            'city'=>"TEXT NOT NULL DEFAULT ''",'country'=>"TEXT NOT NULL DEFAULT ''",
+            'locale'=>"TEXT NOT NULL DEFAULT 'de'",'email_verified'=>"INTEGER NOT NULL DEFAULT 1",
+            'role'=>"TEXT NOT NULL DEFAULT 'user'",'disabled'=>"INTEGER NOT NULL DEFAULT 0",
+        ];
+        foreach ($add as $name=>$definition) if (!isset($columns[$name])) $this->exec("ALTER TABLE users ADD COLUMN $name $definition");
+        $this->exec("CREATE TABLE IF NOT EXISTS email_verifications (token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL)");
+        $this->exec("CREATE TABLE IF NOT EXISTS subscription_plans (id TEXT PRIMARY KEY,name TEXT NOT NULL,price TEXT NOT NULL,currency TEXT NOT NULL,interval_unit TEXT NOT NULL CHECK(interval_unit IN ('MONTH','YEAR')),paypal_plan_id TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL)");
+        $this->exec("CREATE TABLE IF NOT EXISTS user_subscriptions (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,plan_id TEXT NOT NULL REFERENCES subscription_plans(id),provider_id TEXT NOT NULL UNIQUE,status TEXT NOT NULL,started_at INTEGER,updated_at INTEGER NOT NULL)");
+        $this->exec("CREATE TABLE IF NOT EXISTS donations (id TEXT PRIMARY KEY,user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,provider_id TEXT NOT NULL UNIQUE,amount TEXT NOT NULL,currency TEXT NOT NULL,status TEXT NOT NULL,created_at INTEGER NOT NULL,completed_at INTEGER)");
+        $this->exec("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
+        $this->exec("CREATE INDEX IF NOT EXISTS email_verification_user ON email_verifications(user_id)");
+        $this->exec("CREATE INDEX IF NOT EXISTS subscriptions_user ON user_subscriptions(user_id,updated_at)");
+        $this->exec("CREATE INDEX IF NOT EXISTS donations_user ON donations(user_id,created_at)");
+        $this->exec("CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email<>''");
+        $this->exec("UPDATE users SET role='admin' WHERE id=(SELECT MIN(id) FROM users) AND NOT EXISTS (SELECT 1 FROM users WHERE role='admin')");
+        $this->exec('PRAGMA user_version=2');
     }
     private function prepared(string $sql,array $args): SQLite3Result {
         $stmt=$this->prepare($sql);

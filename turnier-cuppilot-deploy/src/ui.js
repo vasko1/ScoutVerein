@@ -5,12 +5,13 @@ const icon=(name,size=18,cls='')=>'<svg width="'+size+'" height="'+size+'" class
 const btn=(a,ic,txt,cls='btn',attr='')=>'<button type="button" class="'+cls+'" data-do="'+a+'" '+attr+'>'+(ic?icon(ic):'')+txt+'</button>';
 const ib=(a,ic,txt,cls='btn square')=>btn(a,ic,'',cls,'title="'+esc(txt)+'" aria-label="'+esc(txt)+'"');
 const opt=(v,txt,selected)=>'<option value="'+esc(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+esc(txt)+'</option>';
-const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString('de-AT',{day:'numeric',month:'long',year:'numeric'});
+const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString(currentLocale(),{day:'numeric',month:'long',year:'numeric'});
 const palette=['#6341da','#126cbe','#028262','#db7512','#b12050','#283967','#008599','#9246ac'];
 const snap=$('#snapshot')?JSON.parse($('#snapshot').textContent):null;
 const frozen=!!snap;
-let tv=!frozen&&location.hash.startsWith('#tv-'),tab='overview',group='',filters={},toastTimeout,draft,editor,okfn,aiText='',stale=false;
+let tv=!frozen&&location.hash.startsWith('#tv-'),tab='overview',group='',filters={},toastTimeout,draft,editor,okfn,aiText='',stale=false,selectedGames=new Set();
 let t=snap?.item||null, user=null, owned=false, demo=false, busy=false, loadingToken=0;
+document.documentElement.lang=currentLocale();
 const readOnly=()=>tv||frozen||!!t&&!owned;
 const logo='<span class="logo"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><g fill="currentColor" transform="translate(4 0) skewX(-10)"><path d="M10 5h20c0 11-2 17-8 20v5h5l1 4H12l1-4h5v-5c-5-3-8-9-8-20Z"/><path d="M11 8H1q1 14 14 14l-2-4q-6-1-7-6h6Zm18 0h10q-1 14-14 14l2-4q6-1 7-6h-6Z"/></g><path fill="white" d="m23 8-8 9h5l-2 6 9-10h-6Z"/></svg>CupPilot</span>';
 function badge(i,size=30){
@@ -40,7 +41,7 @@ function hero(p){
     (readOnly()?(!frozen&&!tv?'<div class="hero-actions">'+(demo?btn('useDemo','CopyPlus','<span>Vorlage nutzen</span>','btn glass','aria-label="Vorlage nutzen"'):btn('share','Share2','<span>Teilen</span>','btn glass','aria-label="Teilen"'))+'</div>':''):'<div class="hero-actions">'+btn('share','Share2','<span>Teilen</span>','btn glass','aria-label="Teilen"')+ib('brand-open','PanelTop','Titelbild und Sponsoren','btn glass square')+ib('settings','Settings','Turniereinstellungen','btn glass square')+'</div>')+'</section>'
 }
 function navbar(){
-  const tabs=[['overview','LayoutGrid','Übersicht'],['games','CalendarDays','Spielplan'],...(t.mode!=='ko'?[['table','ListOrdered','Tabellen']]:[]),...(['groups','ko'].includes(t.mode)?[['ko','Tree','Finalrunde']]:[]),['teams','Users','Teams']];
+  const tabs=[['overview','LayoutGrid',tr('overview','Übersicht')],['games','CalendarDays',tr('matchSchedule','Spielplan')],...(t.mode!=='ko'?[['table','ListOrdered',tr('tables','Tabellen')]]:[]),...(['groups','ko'].includes(t.mode)?[['ko','Tree',tr('finalRound','Finalrunde')]]:[]),['teams','Users',tr('teams','Teams')]];
   return '<nav aria-label="Turnier"><div class="tabstrip">'+tabs.map(([a,ic,n])=>btn('tab:'+a,ic,n,tab===a?'tab current':'tab',tab===a?'aria-current="page"':'')).join('')+'</div>'+(readOnly()?'':btn('tv','Monitor','<span>TV-Modus</span>','tvbutton','aria-label="TV-Modus"'))+'</nav>'
 }
 const heading=(ic,title,end='',cls='')=>'<div class="heading '+cls+'"><h2>'+(ic?icon(ic,22):'')+title+'</h2>'+end+'</div>';
@@ -57,7 +58,9 @@ function matchRow(m,passive=false){
   const score=m.status?m.score[0]+' : '+m.score[1]:'vs.';
   const txt='<span class="when"><strong>'+when(t,m.slot)+'</strong><small>Platz '+m.field+'</small></span><span class="sides">'+side(m.a,29,true)+'<span class="score st'+m.status+'">'+score+'</span>'+side(m.b,29)+'</span><span class="stage">'+(m.status===1?counter(m):groupLabel(m.g))+'</span>';
   if(readOnly()||passive)return '<div class="matchrow passive">'+txt+'</div>';
-  return btn('match:'+m.id,'',txt+icon('ChevronRight',17),'matchrow','title="Spiel '+(m.id+1)+' bearbeiten"')
+  const selectable=m.status===0&&sides(t,m).every(i=>i!==null)
+  return '<div class="bulkrow">'+(selectable?'<label class="bulkcheck" title="Spiel für Mehrfachstart auswählen"><input type="checkbox" data-bulk-game="'+m.id+'" '+(selectedGames.has(m.id)?'checked':'')+'><span>Spiel '+(m.id+1)+' auswählen</span></label>':'')+
+    btn('match:'+m.id,'',txt+icon('ChevronRight',17),'matchrow','title="Spiel '+(m.id+1)+' bearbeiten"')+'</div>'
 }
 function matches(rows,passive=false){
   return rows.length?'<div class="box rows">'+rows.map(m=>matchRow(m,passive)).join('')+'</div>':empty('CalendarDays','Keine passenden Spiele','Ändere die Filter, um weitere Spiele zu sehen.')
@@ -100,7 +103,9 @@ function overview(p){
 function plan(){
   const selected=t.games.filter(m=>(!filters.stage||m.g===filters.stage)&&(!filters.status||m.status===+filters.status)&&(!filters.field||m.field===+filters.field)&&(!filters.team||sides(t,m).includes(+filters.team)));
   const controls=pick('stage',filters.stage,[['','Alle Runden'],...Array.from(new Set(t.games.map(m=>m.g))).map(g=>[g,groupLabel(g)])],'Runde')+pick('status',filters.status,[['','Alle Spiele'],['1','Live'],['0','Geplant'],['2','Beendet']],'Spielstatus')+pick('field',filters.field,[['','Alle Plätze'],...idx(t.fields).map(i=>[i+1,'Platz '+(i+1)])],'Platz')+pick('team',filters.team,[['','Alle Teams'],...t.teams.map((n,i)=>[i,n])],'Team')+(Object.values(filters).some(Boolean)?btn('clear','X','Zurücksetzen','link'):'');
-  return heading('','Spielplan',ib('print','Printer','Spielplan drucken','plain round'))+'<div class="filters">'+controls+'</div>'+matches(selected)
+  const eligible=selected.filter(m=>m.status===0&&sides(t,m).every(i=>i!==null));
+  const bulk=!readOnly()&&eligible.length?'<div class="bulkbar"><span>'+selectedGames.size+' ausgewählt</span><span class="fill"></span>'+btn('bulk-clear','','Auswahl löschen','link')+btn('bulk-start','Play',selectedGames.size+' Spiele starten','btn primary')+'</div>':'';
+  return heading('','Spielplan',ib('print','Printer','Spielplan drucken','plain round'))+'<div class="filters">'+controls+'</div>'+bulk+matches(selected)
 }
 function tables(){
   const keys=groupKeys(t).filter(g=>t.mode!=='split'||participants(t,g).length);

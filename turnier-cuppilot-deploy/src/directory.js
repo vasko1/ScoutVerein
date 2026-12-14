@@ -1,10 +1,10 @@
 let page='all', prior='all', query={}, feed=0, waiting, accountReady=false, exampleItems
-const statusWords={live:'Live',planned:'Geplant',done:'Beendet',break:'Pause'}
+const statusWords={live:tr('live','Live'),planned:tr('planned','Geplant'),done:tr('finished','Beendet'),break:tr('paused','Pause')}
 const isDetail=()=>page==='view'
 const locationParams=()=>new URLSearchParams(location.search)
 const basePath=frozen?'':new URL('index.php',location.href).pathname
 let csrfToken=''
-const launchLink=()=>btn('auth-open','UserRound','Anmelden','btn signin')
+const launchLink=()=>btn('auth-open','UserRound',tr('signIn','Anmelden'),'btn signin')
 const directoryPath=(dest,q={})=>{
   const params=new URLSearchParams()
   if(dest==='mine')params.set('mine','1')
@@ -17,7 +17,8 @@ function portalHeader(){
   const who=user?btn('account','',esc(initial),'account','aria-label="Mein Konto" title="Mein Konto"'):launchLink()
   const navItem=(name,title,ic)=>btn(name,ic,title,'navitem '+(page===name?'active':''),page===name?'aria-current="page"':'')
   return '<header><div class="wrap top portal">'+btn('all','',logo,'brand','aria-label="CupPilot Startseite"')+
-    '<div class="portnav">'+navItem('all','Turniere','Trophy')+navItem('mine','Meine Turniere','FolderOpen')+'</div><span class="fill"></span>'+
+    '<div class="portnav">'+navItem('all',tr('tournaments','Turniere'),'Trophy')+navItem('mine',tr('myTournaments','Meine Turniere'),'FolderOpen')+'</div><span class="fill"></span>'+languageControl()+
+    btn('payments','Heart','<span>'+tr('donations','Spenden')+'</span>','btn plain','aria-label="'+esc(tr('donations','Spenden'))+'"')+
     btn('ai','Sparkles','<span>KI-Assistent</span><span class="shortai">KI</span>','btn ai','aria-label="KI-Assistent"')+
     btn('new','Plus','<span>Turnier erstellen</span>','btn primary','aria-label="Turnier erstellen"')+
     who+'</div></header>'
@@ -103,18 +104,18 @@ function queryFromLocation(){
 }
 function searchPanel(){
   const input=(key,label,placeholder,ic,attrs)=>'<label class="sfield '+key+'">'+icon(ic,21)+'<span><b>'+label+'</b><input name="'+key+'" aria-label="'+label+'" value="'+esc(query[key])+'" placeholder="'+placeholder+'" '+attrs+'></span></label>'
-  return '<form id="finder" class="box" role="search">'+input('q','Turniername','Turnier suchen','Search','type="search" maxlength="65"')+
-    input('city','Ort','z. B. Wien','MapPin','maxlength="70"')+
-    input('zip','PLZ','z. B. 1020','MapPinned','type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" title="Eine bis fünf Ziffern"')+
-    '<button class="btn primary" type="submit">'+icon('Search',19)+'Suchen</button></form>'
+  return '<form id="finder" class="box" role="search">'+input('q',tr('tournamentName','Turniername'),tr('findTournaments','Turnier suchen'),'Search','type="search" maxlength="65"')+
+    input('city',tr('city','Ort'),'z. B. Wien','MapPin','maxlength="70"')+
+    input('zip',tr('postalCode','PLZ'),'z. B. 1020','MapPinned','type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" title="Eine bis fünf Ziffern"')+
+    '<button class="btn primary" type="submit">'+icon('Search',19)+tr('search','Suchen')+'</button></form>'
 }
 function filterMenu(){
   const sel=(key,title,pairs)=>'<select class="pick" name="'+key+'" data-dir="'+key+'" aria-label="'+title+'">'+opt('',title,query[key])+pairs.map(([v,title])=>opt(v,title,query[key])).join('')+'</select>'
-  return '<div class="dirfilters">'+sel('sport','Alle Sportarten',sports.map(s=>[s,s]))+sel('state','Spielstatus',Object.entries(statusWords))+'</div>'
+  return '<div class="dirfilters">'+sel('sport',tr('sports','Alle Sportarten'),sports.map(s=>[s,s]))+sel('state',tr('status','Spielstatus'),Object.entries(statusWords))+'</div>'
 }
 function listRow(v,i,example){
   const date=new Date(v.date+'T12:00:00')
-  const mon=date.toLocaleString('de-DE',{month:'short'}).replace('.','')
+  const mon=date.toLocaleString(currentLocale(),{month:'short'}).replace('.','')
   const initials=v.name.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()
   const mark=example?crest(v.badge):'<b style="background:'+palette[Array.from(v.name).reduce((a,c)=>a+c.codePointAt(0),0)%8]+'">'+esc(initials)+'</b>'
   const where=addressOf(v)
@@ -128,11 +129,11 @@ function listRow(v,i,example){
 }
 function drawDirectory(){
   const mine=page==='mine'
-  document.title=(mine?'Meine Turniere':'Turniere finden')+' · CupPilot'
-  const intro=mine?'<div class="myIntro"><h1>Meine Turniere</h1>'+btn('import','Upload','Importieren','btn')+'</div>'+localOffer():
-    '<section class="hero discover"><h1>Turniere finden</h1><p>Spielpläne und Live-Ergebnisse in deiner Nähe.</p></section>'
+  document.title=(mine?tr('myTournaments','Meine Turniere'):tr('findTournaments','Turniere finden'))+' · CupPilot'
+  const intro=mine?'<div class="myIntro"><h1>'+tr('myTournaments','Meine Turniere')+'</h1>'+btn('import','Upload','Importieren','btn')+'</div>'+localOffer():
+    '<section class="hero discover"><h1>'+tr('findTournaments','Turniere finden')+'</h1><p>Spielpläne und Live-Ergebnisse in deiner Nähe.</p></section>'
   app.innerHTML=portalHeader()+'<main class="wrap directory '+(mine?'my':'')+'">'+intro+searchPanel()+
-    '<div class="listinghead"><div class="listingtitle"><h2 id="dirTitle">'+(mine?'Meine Turniere':'Alle Turniere')+'</h2><span class="count" id="amount" hidden></span></div>'+filterMenu()+'</div><div class="applied" hidden></div>'+
+    '<div class="listinghead"><div class="listingtitle"><h2 id="dirTitle">'+(mine?tr('myTournaments','Meine Turniere'):tr('tournaments','Alle Turniere'))+'</h2><span class="count" id="amount" hidden></span></div>'+filterMenu()+'</div><div class="applied" hidden></div>'+
     '<div id="results" aria-live="polite"></div><footer>'+btn('help','CircleHelp','Hilfe & Daten','plain')+'</footer></main>'
   const finder=$('#finder')
   finder.onsubmit=e=>{e.preventDefault();clearTimeout(waiting);syncQuery();loadList()}
@@ -169,7 +170,7 @@ async function loadList(quiet=false){
     if(token!==feed||!root.isConnected)return
     const examples=!mine&&!hasEntries
     if(examples){items=demoListing(query);total=items.length}
-    const title=mine?'Eigene Turniere':examples?'Beispielturniere':filtersOn?'Suchergebnisse':'Alle Turniere'
+    const title=mine?tr('myTournaments','Eigene Turniere'):examples?'Beispielturniere':filtersOn?'Suchergebnisse':tr('tournaments','Alle Turniere')
     $('#dirTitle').textContent=title
     $('#amount').hidden=false;$('#amount').textContent=total
     const off=Number(query.offset)||0
@@ -278,6 +279,7 @@ function portalAction(a,key,node){
   if(['mine','new','ai','import','useDemo','legacy','adopt'].includes(a)&&!user){loginPrompt(a);return true}
   switch(a){
     case 'account':accountPanel();break
+    case 'payments':paymentsPanel();break
     case 'help':help();break
     case 'legacy':selectLegacy();break
     case 'adopt':{
@@ -305,6 +307,32 @@ document.addEventListener('click',e=>{
 async function route(){
   const params=locationParams(),action=params.get('start'),id=location.hash.startsWith('#tv-')?location.hash.slice(4):params.get('cup')
   query=queryFromLocation();prior=params.has('mine')&&user?'mine':'all'
+  const payment=params.get('payment')
+  if(payment){
+    if(payment==='donation'){
+      try{
+        await request('payments/donation/capture','POST',{orderId:params.get('order')})
+        show('Danke für deine Spende','Heart','<p>Deine freiwillige PayPal-Spende wurde bestätigt.</p>',btn('close','','Fertig','btn primary'))
+      }catch(err){show('Spende nicht abgeschlossen','CircleAlert','<p>'+esc(err.message)+'</p>',btn('close','','Schließen','btn primary'))}
+    }else if(payment==='subscription'){
+      show('PayPal-Abo freigegeben','CircleCheck','<p>PayPal bestätigt den Abo-Status per Webhook. Dieser Vorgang kann einige Minuten dauern.</p>',btn('close','','Verstanden','btn primary'))
+    }else show('Zahlung abgebrochen','CircleAlert','<p>Es wurden keine Gebühren berechnet.</p>',btn('close','','Schließen','btn primary'))
+    move(basePath,true)
+    return
+  }
+  const verification=params.get('verify')
+  if(verification){
+    try{
+    const result=await request('auth/email','POST',{token:verification})
+    if(result.user){user=result.user;accountReady=true}
+      move(basePath,true)
+      show('E-Mail bestätigt','Mail','<p>Deine E-Mail-Adresse wurde bestätigt. Du kannst dich jetzt anmelden.</p>',btn('auth-login','','Anmelden','btn primary'))
+    }catch(err){
+      move(basePath,true)
+      show('E-Mail nicht bestätigt','CircleAlert','<p>'+esc(err.message)+'</p>',btn('auth-login','','Zur Anmeldung','btn primary'))
+    }
+    return
+  }
   if(id){if(action)move(urlFor(id),true);await toCup(id,true)}
   else{
     resetDetail();page=prior;++loadingToken
@@ -325,6 +353,8 @@ async function refreshSession(){
     const {user:next}=await request('session')
     if(accountReady&&user?.name!==next?.name){location.reload();return}
     user=next;accountReady=true
+    if(next?.locale&&!localStorage.getItem('cuppilot.locale'))localStorage.setItem('cuppilot.locale',next.locale)
+    document.documentElement.lang=currentLocale()
   }catch{if(!accountReady)throw Error('Anmeldestatus konnte nicht geladen werden.')}
 }
 async function startPortal(){
