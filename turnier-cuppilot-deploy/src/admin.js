@@ -17,8 +17,15 @@ function adminShell(content){
 function renderAdminPage(){
   const o=adminData.overview
   const users=adminData.users.map(u=>'<tr><td><b>'+esc(u.name)+'</b><small>'+esc(u.full_name)+' · '+esc(u.email)+'</small></td><td>'+esc(u.role)+'</td><td>'+esc(u.email_verified?'Bestätigt':'Offen')+'</td><td>'+
-    (u.id===user.id?'Aktuell':btn('admin-role:'+u.id,'ShieldCheck',u.role==='admin'?'Zu Benutzer':'Zu Admin','link')+btn('admin-disable:'+u.id,'LockKeyhole',u.disabled?'Aktivieren':'Sperren','link'))+'</td></tr>').join('')
-  const cups=adminData.cups.map(c=>'<tr><td><b>'+esc(c.summary.name)+'</b><small>'+esc(c.owner_name)+'</small></td><td>'+esc(c.state)+'</td><td>'+btn('admin-publish:'+c.id,'Eye',c.published?'Privat stellen':'Veröffentlichen','link')+btn('admin-cup-delete:'+c.id,'Trash2','Löschen','link dangertext')+'</td></tr>').join('')
+    (+u.id===+user.id?'Aktuell':btn('admin-role:'+u.id,'ShieldCheck',u.role==='admin'?'Zu Benutzer':'Zu Admin','link')+btn('admin-disable:'+u.id,'LockKeyhole',u.disabled?'Aktivieren':'Sperren','link'))+'</td></tr>').join('')
+  const cups=adminData.cups.map(c=>{
+    const s=c.summary||{}
+    return '<tr><td><b>'+esc(s.name||'—')+'</b><small>'+esc(c.owner_name)+' · '+esc(c.owner_email)+'</small></td>'+
+      '<td>'+esc([s.date,s.time].filter(Boolean).join(' '))+'<small>'+esc([s.city,s.zip,s.place].filter(Boolean).join(' · ')||'—')+'</small></td>'+
+      '<td>'+esc((s.count??'—')+' Teams')+'<small>'+esc(s.mode||'')+'</small></td>'+
+      '<td>'+esc(c.state)+'<small>'+(c.published?'Öffentlich':'Privat')+'</small></td>'+
+      '<td>'+btn('admin-publish:'+c.id,'Eye',c.published?'Privat stellen':'Veröffentlichen','link')+btn('admin-cup-delete:'+c.id,'Trash2','Löschen','link dangertext')+'</td></tr>'
+  }).join('')
   const plans=adminData.plans.map(p=>'<tr><td><b>'+esc(p.name)+'</b><small>'+esc(p.price)+' '+esc(p.currency)+' / '+esc(p.interval_unit)+'</small></td><td>'+esc(p.active?'Aktiv':'Inaktiv')+'</td><td>'+btn('admin-plan:'+p.id,'PencilLine','Bearbeiten','link')+btn('admin-plan-delete:'+p.id,'Trash2','Löschen','link dangertext')+'</td></tr>').join('')
   const editing=adminPlanObject()
   const planEditor=editing?'<section class="box adminEditor"><h3>'+(editing.id?'Abo-Paket bearbeiten':'Abo-Paket erstellen')+'</h3><form id="adminPlanForm" class="formgrid">'+
@@ -33,7 +40,7 @@ function renderAdminPage(){
     adminMetric('Benutzer',o.users)+adminMetric('Turniere',o.cups)+adminMetric('Aktive Abos',o.activeSubscriptions)+adminMetric('Spenden '+adminData.settings.donations.currency,o.donationTotal)+
     '</div><div class="hint">'+icon(o.smtpConfigured?'Mail':'CircleAlert',18)+'<span>SMTP: '+(o.smtpConfigured?'Konfiguriert':'Fehlt')+' · PayPal: '+(o.paypalConfigured?'Konfiguriert':'Fehlt')+'</span></div>'+
     '<section class="box adminSection"><div class="adminSectionHead"><h3>Benutzer</h3></div><div class="adminTable"><table><tbody>'+users+'</tbody></table></div></section>'+
-    '<section class="box adminSection"><div class="adminSectionHead"><h3>Turniere</h3></div><div class="adminTable"><table><tbody>'+cups+'</tbody></table></div></section>'+
+    '<section class="box adminSection"><div class="adminSectionHead"><h3>Turniere (Gesamttabelle)</h3></div><div class="adminTable"><table><thead><tr><th>Turnier</th><th>Termin & Ort</th><th>Teams & Modus</th><th>Status</th><th>Aktionen</th></tr></thead><tbody>'+cups+'</tbody></table></div></section>'+
     '<section class="box adminSection"><div class="adminSectionHead"><h3>Abo-Pakete</h3><button class="btn" data-do="admin-plan-new" type="button">'+icon('Plus')+'Paket erstellen</button></div><div class="adminTable"><table><tbody>'+plans+'</tbody></table></div></section>'+
     planEditor+
     '<section class="box adminSection"><div class="adminSectionHead"><h3>Freiwillige Spenden</h3></div><form id="donationSettings" class="formgrid adminDonation">'+

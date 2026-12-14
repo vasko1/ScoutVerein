@@ -29,7 +29,7 @@ function directoryResults(CupStore $db,?array $user,bool $mine): array {
     return ['items'=>$items,'total'=>$total,'hasEntries'=>!!$items||(!$mine&&!!$db->one('SELECT id FROM cups WHERE published=1 LIMIT 1'))];
 }
 function cupDetail(CupStore $db,string $id,?array $user): array {
-    $uid=$user['id']??0;
+    $uid=(int)($user['id']??0);
     $row=$db->one('SELECT owner,rev,payload,header_id FROM cups WHERE id=? AND (published=1 OR owner=?)',[$id,$uid]);
     if (!$row) reject('Dieses Turnier ist nicht verfügbar.',404);
     $sponsors=[];
@@ -37,8 +37,8 @@ function cupDetail(CupStore $db,string $id,?array $user): array {
         $sponsors[]=['name'=>$s['name'],'url'=>$s['url'],'logo'=>mediaPath($s['logo_id'])];
     }
     $item=json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR);
-    $item+=['id'=>$id,'rev'=>$row['rev'],'sponsors'=>$sponsors,'header'=>mediaPath($row['header_id'])];
-    return ['item'=>$item,'mine'=>$uid===$row['owner']];
+    $item+=['id'=>$id,'rev'=>(int)$row['rev'],'sponsors'=>$sponsors,'header'=>mediaPath($row['header_id'])];
+    return ['item'=>$item,'mine'=>$uid===(int)$row['owner']];
 }
 function saveTournament(CupStore $db,?array $user,string $method,?string $id,array $data): array {
     $uid=requireUser($user);
@@ -55,7 +55,7 @@ function saveTournament(CupStore $db,?array $user,string $method,?string $id,arr
             $old=$db->one('SELECT rev FROM cups WHERE id=? AND owner=?',[$id,$uid]);
             if (!$old) reject('Dieses Turnier ist nicht verfügbar.',404);
             $rev=$method==='DELETE'?($data['rev']??null):($v['rev']??null);
-            if ($old['rev']!==$rev) reject('Der Turnierstand hat sich geändert. Bitte neu laden.',409);
+            if ((int)$old['rev']!==(int)$rev) reject('Der Turnierstand hat sich geändert. Bitte neu laden.',409);
             $removed=$db->rows('SELECT header_id AS id FROM cups WHERE id=? AND header_id IS NOT NULL
                UNION SELECT logo_id AS id FROM sponsors WHERE cup_id=? AND logo_id IS NOT NULL',[$id,$id]);
             if ($method==='DELETE') {
