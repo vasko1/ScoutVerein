@@ -261,9 +261,8 @@ function qrCodeMarkup(url){
 }
 function printQrSheet(){
   const url=new URL(urlFor(t.id),location.origin).href
-  const header=brandSource(t.header)
   $('#print').innerHTML='<article class="qr-sheet">'+
-    '<header class="qr-header'+(header?' has-cover':'')+'"'+(header?' style="background-image:url(&quot;'+esc(header)+'&quot;)"':'')+'><h1>'+esc(t.name)+'</h1><p class="qr-kicker">Live Ergebnisse &amp; Tabelle</p></header>'+
+    '<h1 class="qr-title">Turnier – Live Tabelle und Ergebnisse</h1>'+
     '<section class="qr-code"><div class="qr-image">'+qrCodeMarkup(url)+'</div></section>'+
   '</article>'
   close();window.print()
