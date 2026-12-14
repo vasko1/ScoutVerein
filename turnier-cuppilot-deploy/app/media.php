@@ -48,14 +48,8 @@ function uploadImage(CupStore $db,int $uid): array {
         $size=$db->one('SELECT COALESCE(SUM(length(bytes)),0) AS size FROM media WHERE owner=?',[$uid]);
         if ($size['size']+strlen($bytes)>100*1024*1024) reject('Der Bildspeicher für dieses Konto ist voll.',413);
         $id=token(16);
-        $stmt=$db->prepare('INSERT INTO media (id,owner,kind,mime,bytes,created_at) VALUES (?,?,?,?,?,?)');
-        $stmt->bindValue(1,$id,SQLITE3_TEXT);
-        $stmt->bindValue(2,$uid,SQLITE3_INTEGER);
-        $stmt->bindValue(3,$kind,SQLITE3_TEXT);
-        $stmt->bindValue(4,$jpg?'image/jpeg':'image/png',SQLITE3_TEXT);
-        $stmt->bindValue(5,$bytes,SQLITE3_BLOB);
-        $stmt->bindValue(6,time(),SQLITE3_INTEGER);
-        $stmt->execute()->finalize();
+        $db->run('INSERT INTO media (id,owner,kind,mime,bytes,created_at) VALUES (?,?,?,?,?,?)',
+            [$id,$uid,$kind,$jpg?'image/jpeg':'image/png',$bytes,time()]);
         return ['path'=>mediaPath($id)];
     });
 }

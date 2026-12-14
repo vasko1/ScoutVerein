@@ -1,19 +1,19 @@
 <?php
 declare(strict_types=1);
 
-// CupPilot • Deploy this project folder as your web root.
 ini_set('display_errors','0');
 umask(0077);
-if (PHP_VERSION_ID<80200 || !class_exists('SQLite3') || !extension_loaded('gd')||
+if (PHP_VERSION_ID<80200 || !class_exists('PDO') || !extension_loaded('pdo_mysql') || !extension_loaded('gd')||
     !extension_loaded('mbstring')||!extension_loaded('openssl')||!extension_loaded('session')||
     !function_exists('imagejpeg')||!function_exists('imagepng')) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('CupPilot benötigt PHP ab 8.2 mit SQLite3, GD (JPEG und PNG), OpenSSL, Sessions und mbstring.');
+    exit('CupPilot benötigt PHP ab 8.2 mit PDO MySQL, GD (JPEG und PNG), OpenSSL, Sessions und mbstring.');
 }
 $root=__DIR__;
 require_once $root.'/app/bootstrap.php';
 require_once $root.'/app/config.php';
+require_once $root.'/app/installer.php';
 require_once $root.'/app/mail.php';
 require_once $root.'/app/auth.php';
 require_once $root.'/app/media.php';
@@ -46,10 +46,14 @@ try {
     $dir=privateDir();
     setupSession($dir);
     $api=trim(inputText($_GET['api']??''),'/');
+    if (!is_file(installationConfigPath($dir))) installerHandle($dir);
+    $config=appConfigValues($dir);
+    setAppConfig($config);
+
     $method=$_SERVER['REQUEST_METHOD'];
     if ($api==='' && !isset($_GET['media']) && ($method==='GET'||$method==='HEAD')) shellPage($root);
-    define('CUP_KEY',appKey($dir));
-    $db=new CupStore($dir.'/cuppilot.sqlite');
+
+    $db=new CupStore($config);
     $user=userInSession($db);
     if ($method==='GET') {
         if (isset($_GET['media'])) serveImage($db,$user,inputText($_GET['media']));
@@ -84,5 +88,5 @@ try {
     sendJson(['error'=>$e->getMessage()],$e->getCode());
 } catch (Throwable $e) {
     error_log('CupPilot '.get_class($e).' in '.basename($e->getFile()).' line '.$e->getLine());
-    sendJson(['error'=>'Serverfehler. Bitte prüfe die PHP-Module und den privaten Speicherordner.'],500);
+    sendJson(['error'=>'Serverfehler. Bitte prüfe Installation, MySQL und Speicherrechte.'],500);
 }

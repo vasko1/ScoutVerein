@@ -174,10 +174,15 @@ def register(client, login):
     step = int(time.time()) // 30
     code = totp(config["setup"], step)
     result = client.verify(code)
-    check(client.csrf != original and result["emailPending"] and result["email"] == login["email"], "E-Mail-Registrierung")
+    email_required = bool(result.get("emailPending"))
+    if email_required:
+        check(client.csrf != original and result["email"] == login["email"], "E-Mail-Registrierung")
+    else:
+        check(client.csrf != original and result["user"]["name"] == login["name"], "Direkte Registrierung")
     check(len(set(result["codes"])) == 8, "Ersatzcodes")
-    confirmed = client.call("auth/email", {"token": result["verificationToken"]})
-    check(confirmed["verified"] and confirmed["user"]["name"] == login["name"], "E-Mail bestätigt und Konto angemeldet")
+    if email_required:
+        confirmed = client.call("auth/email", {"token": result["verificationToken"]})
+        check(confirmed["verified"] and confirmed["user"]["name"] == login["name"], "E-Mail bestätigt und Konto angemeldet")
     return config["setup"], step, code, result["codes"][0]
 
 

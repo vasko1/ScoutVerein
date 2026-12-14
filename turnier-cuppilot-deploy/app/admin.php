@@ -15,7 +15,7 @@ function settingValue(CupStore $db,string $key,mixed $fallback=null): mixed {
 function saveSetting(CupStore $db,string $key,mixed $value): void {
     $json=encoded(['value'=>$value]);
     $decoded=json_decode($json,true,16,JSON_THROW_ON_ERROR)['value'];
-    $db->run('INSERT INTO app_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',[$key,encoded($decoded)]);
+    $db->run('INSERT INTO app_settings(`key`,`value`) VALUES(?,?) ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)',[$key,encoded($decoded)]);
 }
 function adminOverview(CupStore $db): array {
     return [

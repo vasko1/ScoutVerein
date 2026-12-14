@@ -1,112 +1,134 @@
 CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  login TEXT NOT NULL UNIQUE,
-  email TEXT NOT NULL DEFAULT '',
-  full_name TEXT NOT NULL DEFAULT '',
-  street TEXT NOT NULL DEFAULT '',
-  postal_code TEXT NOT NULL DEFAULT '',
-  city TEXT NOT NULL DEFAULT '',
-  country TEXT NOT NULL DEFAULT '',
-  locale TEXT NOT NULL DEFAULT 'de',
-  email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1)),
-  role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user','admin')),
-  disabled INTEGER NOT NULL DEFAULT 0 CHECK(disabled IN (0,1)),
-  pw_hash TEXT NOT NULL,
-  factor TEXT NOT NULL,
-  last_step INTEGER NOT NULL,
-  auth_version INTEGER NOT NULL DEFAULT 1,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS recovery (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  digest TEXT NOT NULL,
-  PRIMARY KEY (user_id,digest)
-);
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(64) NOT NULL,
+  login VARCHAR(64) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  street VARCHAR(160) NOT NULL,
+  postal_code VARCHAR(20) NOT NULL,
+  city VARCHAR(100) NOT NULL,
+  country VARCHAR(100) NOT NULL,
+  locale VARCHAR(10) NOT NULL DEFAULT 'de',
+  email_verified TINYINT(1) NOT NULL DEFAULT 0,
+  role VARCHAR(16) NOT NULL DEFAULT 'user',
+  disabled TINYINT(1) NOT NULL DEFAULT 0,
+  pw_hash VARCHAR(255) NOT NULL,
+  auth_version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY users_login (login),
+  UNIQUE KEY users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS throttle (
-  bucket TEXT PRIMARY KEY,
-  hits INTEGER NOT NULL,
-  until_at INTEGER NOT NULL
-);
+  bucket VARCHAR(64) NOT NULL,
+  hits INT UNSIGNED NOT NULL,
+  until_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (bucket)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS email_verifications (
-  token_hash TEXT PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at INTEGER NOT NULL,
-  created_at INTEGER NOT NULL
-);
+  token_hash VARCHAR(64) NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  expires_at INT UNSIGNED NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (token_hash),
+  KEY email_verification_user (user_id),
+  CONSTRAINT fk_email_verifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS subscription_plans (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  price TEXT NOT NULL,
-  currency TEXT NOT NULL,
-  interval_unit TEXT NOT NULL CHECK(interval_unit IN ('MONTH','YEAR')),
-  paypal_plan_id TEXT NOT NULL,
-  active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1)),
-  created_at INTEGER NOT NULL
-);
+  id VARCHAR(32) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  price VARCHAR(32) NOT NULL,
+  currency VARCHAR(8) NOT NULL,
+  interval_unit VARCHAR(8) NOT NULL,
+  paypal_plan_id VARCHAR(128) NOT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 0,
+  created_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS user_subscriptions (
-  id TEXT PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
-  provider_id TEXT NOT NULL UNIQUE,
-  status TEXT NOT NULL,
-  started_at INTEGER,
-  updated_at INTEGER NOT NULL
-);
+  id VARCHAR(32) NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  plan_id VARCHAR(32) NOT NULL,
+  provider_id VARCHAR(128) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  started_at INT UNSIGNED DEFAULT NULL,
+  updated_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_user_subscriptions_provider (provider_id),
+  KEY subscriptions_user (user_id,updated_at),
+  CONSTRAINT fk_user_subscriptions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_subscriptions_plan FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS donations (
-  id TEXT PRIMARY KEY,
-  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  provider_id TEXT NOT NULL UNIQUE,
-  amount TEXT NOT NULL,
-  currency TEXT NOT NULL,
-  status TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  completed_at INTEGER
-);
+  id VARCHAR(32) NOT NULL,
+  user_id BIGINT UNSIGNED DEFAULT NULL,
+  provider_id VARCHAR(128) NOT NULL,
+  amount VARCHAR(32) NOT NULL,
+  currency VARCHAR(8) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  completed_at INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_donations_provider (provider_id),
+  KEY donations_user (user_id,created_at),
+  CONSTRAINT fk_donations_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS app_settings (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
+  `key` VARCHAR(80) NOT NULL,
+  `value` LONGTEXT NOT NULL,
+  PRIMARY KEY (`key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS media (
-  id TEXT PRIMARY KEY,
-  owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK(kind IN ('header','logo')),
-  mime TEXT NOT NULL,
-  bytes BLOB NOT NULL,
-  created_at INTEGER NOT NULL
-);
+  id VARCHAR(32) NOT NULL,
+  owner BIGINT UNSIGNED NOT NULL,
+  kind VARCHAR(16) NOT NULL,
+  mime VARCHAR(64) NOT NULL,
+  bytes LONGBLOB NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  KEY media_owner (owner,created_at),
+  CONSTRAINT fk_media_owner FOREIGN KEY (owner) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS cups (
-  id TEXT PRIMARY KEY,
-  owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  rev INTEGER NOT NULL DEFAULT 1,
-  published INTEGER NOT NULL CHECK(published IN (0,1)),
-  city_key TEXT NOT NULL,
-  zip TEXT NOT NULL,
-  name_key TEXT NOT NULL,
-  sport TEXT NOT NULL,
-  state TEXT NOT NULL,
-  starts TEXT NOT NULL,
-  summary TEXT NOT NULL,
-  payload TEXT NOT NULL,
-  header_id TEXT REFERENCES media(id),
-  changed INTEGER NOT NULL
-);
+  id VARCHAR(32) NOT NULL,
+  owner BIGINT UNSIGNED NOT NULL,
+  rev INT UNSIGNED NOT NULL DEFAULT 1,
+  published TINYINT(1) NOT NULL DEFAULT 0,
+  city_key VARCHAR(180) NOT NULL,
+  zip VARCHAR(10) NOT NULL,
+  name_key VARCHAR(180) NOT NULL,
+  sport VARCHAR(80) NOT NULL,
+  state VARCHAR(20) NOT NULL,
+  starts VARCHAR(32) NOT NULL,
+  summary LONGTEXT NOT NULL,
+  payload LONGTEXT NOT NULL,
+  header_id VARCHAR(32) DEFAULT NULL,
+  changed INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  KEY cups_directory (published,state,starts),
+  KEY cups_by_owner (owner,changed),
+  KEY cups_zip (published,zip),
+  KEY cups_header (header_id),
+  CONSTRAINT fk_cups_owner FOREIGN KEY (owner) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_cups_header FOREIGN KEY (header_id) REFERENCES media(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS sponsors (
-  cup_id TEXT NOT NULL REFERENCES cups(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
-  name TEXT NOT NULL,
-  url TEXT NOT NULL,
-  logo_id TEXT REFERENCES media(id),
-  PRIMARY KEY (cup_id,position)
-);
-CREATE INDEX IF NOT EXISTS cups_directory ON cups(published,state,starts);
-CREATE INDEX IF NOT EXISTS cups_by_owner ON cups(owner,changed);
-CREATE INDEX IF NOT EXISTS cups_zip ON cups(published,zip);
-CREATE INDEX IF NOT EXISTS media_owner ON media(owner,created_at);
-CREATE INDEX IF NOT EXISTS cups_header ON cups(header_id);
-CREATE INDEX IF NOT EXISTS sponsors_logo ON sponsors(logo_id);
-CREATE INDEX IF NOT EXISTS email_verification_user ON email_verifications(user_id);
-CREATE INDEX IF NOT EXISTS subscriptions_user ON user_subscriptions(user_id,updated_at);
-CREATE INDEX IF NOT EXISTS donations_user ON donations(user_id,created_at);
-CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email<>'';
-PRAGMA user_version=2;
+  cup_id VARCHAR(32) NOT NULL,
+  position INT UNSIGNED NOT NULL,
+  name VARCHAR(64) NOT NULL,
+  url VARCHAR(500) NOT NULL,
+  logo_id VARCHAR(32) DEFAULT NULL,
+  PRIMARY KEY (cup_id,position),
+  KEY sponsors_logo (logo_id),
+  CONSTRAINT fk_sponsors_cup FOREIGN KEY (cup_id) REFERENCES cups(id) ON DELETE CASCADE,
+  CONSTRAINT fk_sponsors_logo FOREIGN KEY (logo_id) REFERENCES media(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
